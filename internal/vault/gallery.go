@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
+
+	"github.com/mayankdev-oss/great-sage/internal/faces"
 )
 
 const galleryPageSize = 24
@@ -15,12 +17,14 @@ var ErrFilter = errors.New("choose a valid capture date range")
 var ErrPhoto = errors.New("photo unavailable in this vault")
 
 type PhotoFilter struct {
+	Face                        string
 	From, To                    string
 	IncludeUndated, UndatedOnly bool
 }
 
 type Photo struct {
 	ID, Name, Day string
+	Match         *faces.Box
 }
 
 type PhotoPage struct {
@@ -138,6 +142,9 @@ func (v *Vault) ListPhotos(ctx context.Context, q PhotoFilter, after string) (Ph
 	} else if q.IncludeUndated {
 		where = "(" + where + " OR day='')"
 	}
+	if q.Face != "" {
+		return v.ranked(ctx, q, after, where, args)
+	}
 	count, err := v.db.query("SELECT count(*) FROM photo_info WHERE "+where, args...)
 	if err != nil {
 		return page, err
@@ -167,7 +174,7 @@ func (v *Vault) ListPhotos(ctx context.Context, q PhotoFilter, after string) (Ph
 		return page, err
 	}
 	for _, r := range rows[:min(galleryPageSize, len(rows))] {
-		page.Items = append(page.Items, Photo{r[0], r[1], r[2]})
+		page.Items = append(page.Items, Photo{ID: r[0], Name: r[1], Day: r[2]})
 	}
 	if len(rows) > galleryPageSize {
 		page.Next = page.Items[galleryPageSize-1].ID

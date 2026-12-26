@@ -20,9 +20,11 @@ type FaceProgress struct {
 }
 
 type recognition struct {
-	engine   faces.Analyzer
-	choices  map[string]faces.Face
-	excluded map[string]bool
+	engine           faces.Analyzer
+	choices          map[string]faces.Face
+	excluded         map[string]bool
+	returned         map[string]bool
+	source, selected string
 }
 
 func (r *recognition) forget() {
@@ -31,6 +33,8 @@ func (r *recognition) forget() {
 	}
 	r.choices = nil
 	r.excluded = nil
+	r.returned = nil
+	r.source, r.selected = "", ""
 }
 
 func (r *recognition) close() {
