@@ -77,4 +77,3 @@ var sodiumSymbols = map[string]any{
 	"crypto_aead_xchacha20poly1305_ietf_encrypt": &seal,
 	"crypto_aead_xchacha20poly1305_ietf_decrypt": &unseal,
 }
-var sqlSymbols = map[string]any{}
