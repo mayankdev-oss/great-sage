@@ -4,8 +4,10 @@ go 1.26.3
 
 require (
 	github.com/bep/imagemeta v1.2.1
+	github.com/disintegration/imaging v1.6.2
 	github.com/ebitengine/purego v0.11.3
 	github.com/wailsapp/wails/v2 v2.17.4
+	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.45.0
 )

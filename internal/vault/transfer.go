@@ -157,7 +157,7 @@ func stable(path string) (*os.File, string, error) {
 
 func validate(f *os.File) (string, error) {
 	cfg, format, err := image.DecodeConfig(f)
-	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 20000 || cfg.Height > 20000 || cfg.Width*cfg.Height > 32_000_000 {
+	if err != nil || !validDimensions(cfg) {
 		return "", errSkip
 	}
 	if _, err = f.Seek(0, 0); err != nil {
