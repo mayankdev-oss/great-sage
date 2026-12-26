@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mayankdev-oss/great-sage/internal/faces"
 	"github.com/mayankdev-oss/great-sage/internal/vault"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -178,7 +179,7 @@ func (a *App) ShowRecovery() error {
 
 func publicError(err error) error {
 	for _, known := range []error{vault.ErrNative, vault.ErrCatalog, vault.ErrCredential, vault.ErrShort, vault.ErrConfirm, vault.ErrObject, vault.ErrLocked, vault.ErrFolder, vault.ErrBusy, vault.ErrEmpty, vault.ErrSpace, vault.ErrCollision,
-		vault.ErrDisk, vault.ErrReceipt, vault.ErrSnapshot, vault.ErrPhoto, vault.ErrFilter} {
+		vault.ErrDisk, vault.ErrReceipt, vault.ErrSnapshot, vault.ErrPhoto, vault.ErrFilter, vault.ErrConsent, vault.ErrQuery, vault.ErrReference, faces.ErrUnavailable, faces.ErrInference} {
 		if errors.Is(err, known) {
 			return known
 		}
