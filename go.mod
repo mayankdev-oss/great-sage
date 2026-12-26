@@ -7,6 +7,7 @@ require (
 	github.com/disintegration/imaging v1.6.2
 	github.com/ebitengine/purego v0.11.3
 	github.com/wailsapp/wails/v2 v2.17.4
+	github.com/yalue/onnxruntime_go v1.38.1
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.45.0
