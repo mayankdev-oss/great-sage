@@ -1,3 +1,4 @@
+import { boxStyle } from "./People";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -31,6 +32,7 @@ type Point = { x: number; y: number };
 const center = { x: 0, y: 0 };
 
 function Frame({ photo, session }: { photo: Photo; session: string }) {
+  const [showMatch, setShowMatch] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<Point | null>(null);
   const [bounds, setBounds] = useState(center);
@@ -117,6 +119,9 @@ function Frame({ photo, session }: { photo: Photo; session: string }) {
             full
             onSize={(w, h) => setSize({ x: w, y: h })}
           />
+          {photo.Match && showMatch && ready && (
+            <span className="match-outline" style={boxStyle(photo.Match)} />
+          )}
         </div>
       </div>
       <div className="viewer-bottom">
@@ -162,7 +167,17 @@ function Frame({ photo, session }: { photo: Photo; session: string }) {
             Fit
           </button>
         </div>
-        <span className="viewer-hint">← → &nbsp; Navigate</span>
+        {photo.Match ? (
+          <button
+            className="match-toggle"
+            aria-pressed={showMatch}
+            onClick={() => setShowMatch(!showMatch)}
+          >
+            {showMatch ? "Hide match" : "Show match"}
+          </button>
+        ) : (
+          <span className="viewer-hint">← → &nbsp; Navigate</span>
+        )}
       </div>
     </>
   );

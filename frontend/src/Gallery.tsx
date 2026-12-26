@@ -1,3 +1,4 @@
+import { People } from "./People";
 import { Viewer } from "./Viewer";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -9,6 +10,7 @@ import {
   Import,
   LockKeyhole,
   SlidersHorizontal,
+  ScanFace,
   X,
 } from "lucide-react";
 import {
@@ -98,6 +100,9 @@ export function Gallery({
   importFolder,
   summary,
 }: Props) {
+  const [people, setPeople] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<{ id: string }>();
   const [filter, setFilter] = useState(allDates);
   const [selected, setSelected] = useState<number>();
   const scrollPosition = useRef(0);
@@ -151,10 +156,37 @@ export function Gallery({
     return () => controller.abort();
   }, [session, filter, after, retry]);
 
+  function changeFace(face: string) {
+    setEditing(false);
+    setHistory([""]);
+    setFilter((prev) => ({ ...prev, Face: face }));
+  }
+  function togglePeople() {
+    if (people) {
+      setPicking(false);
+      setPicked(undefined);
+      changeFace("");
+    }
+    setPeople(!people);
+  }
+  async function wrong(id: string) {
+    if (!filter.Face) return;
+    try {
+      await queue.run(
+        () => window.go.main.App.WrongPerson(session, filter.Face!, id),
+        new AbortController().signal,
+        true,
+      );
+      setHistory([""]);
+      setRetry((n) => n + 1);
+    } catch (e) {
+      setError(visibleError(e));
+    }
+  }
   function apply(f: DateFilter) {
     setEditing(false);
     setHistory([""]);
-    setFilter(f);
+    setFilter({ ...f, Face: filter.Face });
   }
   const next = () => setHistory([...history, page.Next]);
   const previous = () => setHistory(history.slice(0, -1));
@@ -179,22 +211,41 @@ export function Gallery({
       </div>
       <div className="browse" ref={grid}>
         <div className="gallery-heading">
-          <h1>Photos</h1>
+          <h1>{filter.Face ? "Matches" : "Photos"}</h1>
           {!busy && !error && (
             <span className="photo-count">{page.Total.toLocaleString()}</span>
           )}
+          <button
+            className="gallery-btn person-toggle"
+            aria-pressed={people}
+            onClick={togglePeople}
+          >
+            <ScanFace />
+            Find a person
+          </button>
           <button className="gallery-btn solid" onClick={importFolder}>
             <Import />
             Import folder
           </button>
         </div>
+        {people && (
+          <People
+            session={session}
+            selected={filter.Face || ""}
+            change={changeFace}
+            picking={picking}
+            pick={setPicking}
+            picked={picked}
+            close={togglePeople}
+          />
+        )}
         <div className="filter-line">
           <button
             className={!filter.UndatedOnly ? "active" : ""}
             aria-pressed={!filter.UndatedOnly}
             onClick={() => apply({ ...filter, UndatedOnly: false })}
           >
-            Library
+            {filter.Face ? "Ranked results" : "Library"}
           </button>
           <button
             className={filter.UndatedOnly ? "active" : ""}
@@ -246,13 +297,19 @@ export function Gallery({
           <div className="gallery-empty">
             <Images />
             <h2>
-              {filter.UndatedOnly
-                ? "No undated photos"
-                : filtered
-                  ? "No photos in this range"
-                  : "Your library is empty"}
+              {filter.Face
+                ? "No likely matches"
+                : filter.UndatedOnly
+                  ? "No undated photos"
+                  : filtered
+                    ? "No photos in this range"
+                    : "Your library is empty"}
             </h2>
-            {filter.UndatedOnly || filtered ? (
+            {filter.Face ? (
+              <button className="link" onClick={togglePeople}>
+                Return to library
+              </button>
+            ) : filter.UndatedOnly || filtered ? (
               <button className="link" onClick={() => apply(allDates)}>
                 Show all photos
               </button>
@@ -265,34 +322,57 @@ export function Gallery({
         ) : (
           <>
             {([false, true] as const).map((undated) => {
-              const items = page.Items.filter((p) => !p.Day === undated);
+              const items = filter.Face
+                ? undated
+                  ? []
+                  : page.Items
+                : page.Items.filter((p) => !p.Day === undated);
               if (!items.length) return null;
               return (
                 <div key={String(undated)} className="photo-group">
                   {undated && !filter.UndatedOnly && <h2>Undated</h2>}
                   <div className="photo-grid">
                     {items.map((photo) => (
-                      <button
-                        key={photo.ID}
-                        className="tile"
-                        onClick={() => {
-                          scrollPosition.current = grid.current?.scrollTop ?? 0;
-                          setSelected(page.Items.indexOf(photo));
-                        }}
-                        aria-label={
-                          "Open " + photo.Name + ", " + describeDay(photo.Day)
-                        }
-                      >
-                        <PhotoImage session={session} photo={photo} />
-                        <span className="tile-name" title={photo.Name}>
-                          {photo.Name}
-                        </span>
-                        {photo.Day && (
-                          <span className="tile-day">
-                            {describeDay(photo.Day)}
+                      <div key={photo.ID} className="result">
+                        <button
+                          className="tile"
+                          onClick={() => {
+                            if (picking) {
+                              setPicked({ id: photo.ID });
+                              grid.current?.scrollTo(0, 0);
+                              return;
+                            }
+                            scrollPosition.current =
+                              grid.current?.scrollTop ?? 0;
+                            setSelected(page.Items.indexOf(photo));
+                          }}
+                          aria-label={
+                            (picking ? "Use reference " : "Open ") +
+                            photo.Name +
+                            ", " +
+                            describeDay(photo.Day)
+                          }
+                        >
+                          <PhotoImage session={session} photo={photo} />
+                          <span className="tile-name" title={photo.Name}>
+                            {photo.Name}
                           </span>
+                          {(photo.Day || filter.Face) && (
+                            <span className="tile-day">
+                              {describeDay(photo.Day)}
+                            </span>
+                          )}
+                        </button>
+                        {filter.Face && (
+                          <button
+                            className="wrong link"
+                            onClick={() => wrong(photo.ID)}
+                          >
+                            <X />
+                            Wrong person
+                          </button>
                         )}
-                      </button>
+                      </div>
                     ))}
                   </div>
                 </div>

@@ -1,5 +1,20 @@
-export type Photo = { ID: string; Name: string; Day: string };
+export type Box = { X: number; Y: number; W: number; H: number };
+export type Photo = { ID: string; Name: string; Day: string; Match?: Box };
+export type FaceProgress = {
+  Enabled: boolean;
+  Done: number;
+  Total: number;
+  Failed: number;
+  NoFaces: number;
+  LowQuality: number;
+};
+export type Reference = {
+  Image: DisplayImage;
+  Choices: { Handle: string; Box: Box }[];
+};
+export type IndexAction = "status" | "enable" | "disable" | "next" | "retry";
 export type DateFilter = {
+  Face?: string;
   From: string;
   To: string;
   IncludeUndated: boolean;
@@ -13,6 +28,10 @@ export type PhotoPage = {
 };
 export type DisplayImage = { Data: string; Mime: "image/jpeg" | "image/png" };
 export interface PhotoBridge {
+  FaceIndex(session: string, action: IndexAction): Promise<FaceProgress>;
+  ChooseReference(session: string, id: string): Promise<Reference>;
+  ClearReference(session: string): Promise<void>;
+  WrongPerson(session: string, handle: string, id: string): Promise<void>;
   ListPhotos(
     session: string,
     filter: DateFilter,
