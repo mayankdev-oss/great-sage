@@ -26,6 +26,7 @@ type App struct {
 	session      *vault.Vault
 	folder, code string
 	generation   string
+	review       reviewList
 }
 
 func (a *App) begin() (context.Context, func(), error) {
@@ -81,6 +82,7 @@ func (a *App) lock(notify bool) {
 	if a.session != nil {
 		a.session.Lock()
 	}
+	a.review = reviewList{}
 	a.session = nil
 	a.generation = ""
 	a.folder, a.code = "", ""

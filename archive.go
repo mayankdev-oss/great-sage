@@ -26,6 +26,7 @@ func (a *App) Backup(code string) (vault.Snapshot, error) {
 	if errors.Is(err, vault.ErrLocked) {
 		// Reopening the live catalog failed after freezing it for backup.
 		a.session.Lock()
+		a.review = reviewList{}
 		a.session = nil
 		a.generation = ""
 		a.folder, a.code = "", ""

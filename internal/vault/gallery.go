@@ -181,3 +181,19 @@ func (v *Vault) ListPhotos(ctx context.Context, q PhotoFilter, after string) (Ph
 	}
 	return page, ctx.Err()
 }
+
+// ReviewInfo resolves private captions from the catalog. Face matches and
+// paths are never part of a playback frame.
+func (v *Vault) ReviewInfo(id string) (Photo, error) {
+	if v.db == 0 {
+		return Photo{}, ErrLocked
+	}
+	if !hexID(id, 32) {
+		return Photo{}, ErrPhoto
+	}
+	rows, err := v.db.query("SELECT name,day FROM photo_info WHERE object=?", id)
+	if err != nil || len(rows) != 1 {
+		return Photo{}, ErrPhoto
+	}
+	return Photo{ID: id, Name: rows[0][0], Day: rows[0][1]}, nil
+}

@@ -16,6 +16,7 @@ type Opened struct {
 func (a *App) opened(v *vault.Vault, count string) Opened {
 	var seed [16]byte
 	rand.Read(seed[:])
+	a.review = reviewList{}
 	a.generation = hex.EncodeToString(seed[:])
 	a.session = v
 	a.code = ""
@@ -58,12 +59,18 @@ func (a *App) ReadPhoto(session, id string, full bool) (vault.DisplayImage, erro
 		return vault.DisplayImage{}, err
 	}
 	defer done()
+	if full {
+		a.review.full = ""
+	}
 	result, err := a.session.ReadPhoto(ctx, id, full)
 	if ctx.Err() != nil {
 		return vault.DisplayImage{}, vault.ErrLocked
 	}
 	if err != nil {
 		return vault.DisplayImage{}, publicError(err)
+	}
+	if full {
+		a.review.full = id
 	}
 	return result, nil
 }
