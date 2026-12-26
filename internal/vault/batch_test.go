@@ -18,7 +18,7 @@ func TestThousandFiles(t *testing.T) {
 	if os.Getenv("FV_BATCH_TEST") != "1" {
 		t.Skip("set FV_BATCH_TEST=1 for disk rehearsal")
 	}
-	v, _ := makeVault(t)
+	v, code := makeVault(t)
 	src, dst := t.TempDir(), t.TempDir()
 	expected := map[string][]byte{}
 	for i := range 1000 {
@@ -59,8 +59,24 @@ func TestThousandFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer reopened.Lock()
-	result, err = reopened.Export(ctx, dst)
+	backup := t.TempDir()
+	snapshot, err := reopened.backup(ctx, backup, code, testDisks)
+	reopened.Lock()
+	if err != nil || snapshot.Photos != 900 {
+		t.Fatal(snapshot, err)
+	}
+	t.Log("verified backup of 900 encrypted objects with simulated disk independence")
+	restored := t.TempDir()
+	receipt, err := Restore(ctx, filepath.Join(backup, snapshot.Folder), restored, code)
+	if err != nil || receipt.Photos != 900 {
+		t.Fatal(receipt, err)
+	}
+	recovered, err := Recover(restored, code, testPass+" after restore")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer recovered.Lock()
+	result, err = recovered.Export(ctx, dst)
 	if err != nil || result.Verified != len(expected) {
 		t.Fatal(result, err)
 	}
@@ -72,5 +88,5 @@ func TestThousandFiles(t *testing.T) {
 			}
 		}
 	}
-	t.Log("900 unique images, 80 duplicate paths, 20 skips, 980 byte-identical exports")
+	t.Log("900 unique images, 80 duplicate paths, 20 skips, 980 byte-identical exports after restore and passphrase reset")
 }
