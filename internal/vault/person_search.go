@@ -157,8 +157,12 @@ func matchRow(stmt statement, vector []float32) (faces.Box, float64, error) {
 		if !(b.X >= 0 && b.Y >= 0 && b.W > 0 && b.H > 0 && b.X+b.W <= 1.00001 && b.Y+b.H <= 1.00001) {
 			return faces.Box{}, 0, ErrCatalog
 		}
-		norm := faces.Cosine(rec.Vector[:], rec.Vector[:])
-		if math.Abs(norm-1) > .001 {
+		// Cosine clamps its result, so validate the raw squared length first.
+		var norm float64
+		for _, x := range rec.Vector {
+			norm += float64(x) * float64(x)
+		}
+		if math.IsNaN(norm) || math.Abs(norm-1) > .001 {
 			return faces.Box{}, 0, ErrCatalog
 		}
 		if value := faces.Cosine(vector, rec.Vector[:]); value > score {

@@ -115,3 +115,31 @@ func TestRankAndCorrect(t *testing.T) {
 		t.Fatal("search survived opt-out")
 	}
 }
+
+func TestRejectInvalidStoredVectors(t *testing.T) {
+	v, _, _ := sampleVault(t)
+	ctx := context.Background()
+	v.rec.engine = &mockAnalyzer{}
+	page, err := v.ListPhotos(ctx, PhotoFilter{IncludeUndated: true}, "")
+	if err != nil || page.Total != 1 {
+		t.Fatal(err)
+	}
+	for _, x := range []float32{2, 0, float32(math.NaN()), float32(math.Inf(1))} {
+		if _, err := v.SetFaceConsent(true); err != nil {
+			t.Fatal(err)
+		}
+		v.rec.choices = map[string]faces.Face{"test": fixtureFace(0)}
+		bad := fixtureFace(0)
+		bad.Vector[0] = x
+		if err := v.db.writeFaces(page.Items[0].ID, "indexed", []faces.Face{bad}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := v.ListPhotos(ctx, PhotoFilter{Face: "test", IncludeUndated: true}, ""); err != ErrCatalog {
+			t.Fatal("invalid embedding accepted", err)
+		}
+		if _, err := v.SetFaceConsent(false); err != nil {
+			t.Fatal(err)
+		}
+		v.rec.engine = &mockAnalyzer{}
+	}
+}
