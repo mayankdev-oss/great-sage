@@ -13,7 +13,7 @@ Use Windows x64, PowerShell, Go 1.26.3 with CGO, Node 24 and npm, WebView2, the 
 ./bin/FamilyVault.exe
 ```
 
-The build downloads pinned dependencies, runs frontend tests, bundles the assets, tests Go and creates the executable. Keep both DLLs in the same directory as the executable. To refresh the native dependencies, run `./scripts/native.ps1`. The app checks DLL hashes at startup. No cloud account or server is needed.
+The build downloads pinned dependencies, runs frontend tests, bundles the assets, tests Go and creates the executable. Keep the packaged DLLs, models and notices beside the executable. To refresh the native dependencies, run `./scripts/native.ps1`. The app checks the vault DLL hashes at startup and the optional face runtime and model hashes before loading them. No cloud account or server is needed.
 
 ## Try the first workflow
 
@@ -40,6 +40,26 @@ The first browse of an older vault reads capture dates and orientation from veri
 
 A damaged or missing object shows as unavailable. Retry after restoring the data and reopening the vault. No photo files are written for browsing. Memory, OS paging, screenshots and WebView profile behavior still need privacy review.
 
+## Find a person (experimental)
+
+Face indexing starts **off** for each new vault. For a build with offline search, run these commands from the repository root.
+
+```powershell
+./scripts/face-assets.ps1
+./scripts/build.ps1
+./bin/FamilyVault.exe
+```
+
+Provisioning downloads the pinned OpenCV Zoo YuNet and SFace models, Windows x64 ONNX Runtime CPU package and notices. See [the asset manifest](internal/faces/assets.json) for versions, licenses and SHA-256 checksums. The binaries stay outside Git. The desktop runs inference locally and has no model downloader. If the files are absent or fail verification, search is unavailable and ordinary browsing still works.
+
+1. Open **Find a person** in the gallery. **Enable and index** processes all vault photos, including bystanders. Only use test photos you have permission to process. YuNet locates faces and SFace encodes aligned crops. The encrypted catalog stores versioned face vectors, boxes and processing status.
+2. **Pause** finishes the current photo. Closing the panel or locking also stops scheduling work. Reopen and choose **Resume** after an interruption or a new import. The five-minute idle lock still applies. Partial results cover only processed photos. **Retry failed** retries processing errors. Tiny or unclear faces may be skipped, and the detector keeps at most 64 faces per photo.
+3. Choose a local JPEG or PNG, or select **Use vault photo** and pick a tile. This pauses indexing. Select a numbered box for a group. A single clear face starts the search automatically. The app keeps the query in memory and does not import the external reference. Changing the reference, closing search or locking clears the query.
+4. Each photo appears once, ranked by its closest face. Byte-identical copies of the reference are excluded. Use **Capture dates** or **Undated** to narrow results. Open a match and choose **Show match** to see the highlighted face. **Wrong person** hides that photo for this query only.
+5. Choose **Turn off** and confirm removal to clear the active index and consent while preserving photos. **Older backups retain the index and opt-in setting** they contained when created. You can turn it off again after restoring.
+
+The provisional cosine cutoff is 0.363, based on the [OpenCV example](https://docs.opencv.org/4.x/d0/dd4/tutorial_dnn_face.html). We have no household accuracy measurements. Expect missed and incorrect matches, especially across ages and between relatives. Review results manually. Faces cannot unlock the vault or authorize actions.
+
 ## Snapshot format and failure handling
 
 The writer holds an exclusive handle while the catalog is checkpointed and closed. Each generation copies the wrapped header as `wrapped.fv`, the SQLCipher catalog and immutable encrypted objects. Using the recovery key, the verifier authenticates the copied header, opens the copy read-only, checks database integrity and decrypts every object into a hash sink. It compares plaintext byte counts and digests with the catalog and the source inventory.
@@ -61,6 +81,20 @@ npm --prefix frontend test
 
 The gallery script uses the built frontend and launches a hidden WebView2 test with a temporary encrypted vault. It checks the native session, an undated query, thumbnail and full-resolution image decoding, and denial of reads after lock.
 
+To check the real models after provisioning and building, use Python with OpenCV, NumPy and scikit-image installed. The optional tests use a public sample image supplied by scikit-image, a dimmed variant and a mirrored pair. They compare detection and embedding outputs against OpenCV, exercise encrypted indexing and restore, and run a search through the Windows bridge. They do not measure accuracy across different people.
+
+```powershell
+$env:FV_FACE_TEST = '1'
+$env:FV_OPENCV_TEST = '1'
+try {
+    go test -count=1 -v ./internal/faces ./internal/vault
+    if ($LASTEXITCODE) { throw 'Face tests failed' }
+    ./scripts/test-gallery.ps1
+} finally {
+    Remove-Item Env:FV_FACE_TEST, Env:FV_OPENCV_TEST
+}
+```
+
 For the opt-in 1,000-file rehearsal, use a fixed local NTFS temporary directory with at least 1 GiB free for the import reserve.
 
 ```powershell
@@ -76,5 +110,5 @@ To exercise physical disk checks, set `FV_BATCH_BACKUP_ROOT` to an existing dedi
 
 - Rehearse a real drive disconnect, disk-full recovery, crash boundaries, Windows session changes and a restore on a fresh PC. Verify WebView and OS privacy behavior before using personal data.
 - Add import preview, job progress and an explicit long-job lock mode. Profile browsing performance with a large real-world vault.
-- Add optional offline face search and reviewed family playback.
+- Calibrate face search on consented, held-out household examples and profile larger indexes. Add reviewed family playback.
 - Review native dependencies, licenses, privacy and installer packaging before distribution.
