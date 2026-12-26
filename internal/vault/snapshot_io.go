@@ -74,12 +74,18 @@ func writeNew(path string, write func(io.Writer) error) error {
 	return err
 }
 
-func fingerprint(ctx context.Context, path, name string, dst io.Writer, buf []byte) (fileRecord, error) {
+func fingerprint(ctx context.Context, path, name string, dst io.Writer, buf []byte, expectedSize int64) (fileRecord, error) {
 	f, _, err := stable(path)
 	if err != nil {
 		return fileRecord{}, ErrSnapshot
 	}
 	defer f.Close()
+	if expectedSize >= 0 {
+		stat, err := f.Stat()
+		if err != nil || stat.Size() != expectedSize {
+			return fileRecord{}, ErrSnapshot
+		}
+	}
 	h := sha256.New()
 	n, err := io.CopyBuffer(io.MultiWriter(dst, h), jobReader{ctx, f}, buf)
 	if err != nil {
@@ -90,7 +96,7 @@ func fingerprint(ctx context.Context, path, name string, dst io.Writer, buf []by
 
 // The live header has a different name to prevent accidental mutation of
 // snapshots through Unlock. Restore also uses wrapped.fv until verification.
-func copyRecord(ctx context.Context, src, dst, name string, buf []byte) (fileRecord, error) {
+func copyRecord(ctx context.Context, src, dst, name string, buf []byte, expectedSize int64) (fileRecord, error) {
 	var record fileRecord
 	path := filepath.Join(dst, name)
 	if !local(filepath.Dir(path)) {
@@ -98,7 +104,7 @@ func copyRecord(ctx context.Context, src, dst, name string, buf []byte) (fileRec
 	}
 	err := writeNew(path, func(w io.Writer) error {
 		var err error
-		record, err = fingerprint(ctx, src, name, w, buf)
+		record, err = fingerprint(ctx, src, name, w, buf, expectedSize)
 		return err
 	})
 	return record, err
@@ -127,7 +133,7 @@ func (m manifest) verify(ctx context.Context, root, code string, expected []obje
 	}
 	buf := make([]byte, chunkSize)
 	for _, want := range m.Files[:2] {
-		got, err := fingerprint(ctx, filepath.Join(root, want.Name), want.Name, io.Discard, buf)
+		got, err := fingerprint(ctx, filepath.Join(root, want.Name), want.Name, io.Discard, buf, want.Size)
 		if err != nil {
 			return err
 		}
@@ -141,6 +147,9 @@ func (m manifest) verify(ctx context.Context, root, code string, expected []obje
 	}
 	defer closeDB(db)
 	if err = db.integrity(); err != nil {
+		return err
+	}
+	if err = db.checkSources(root); err != nil {
 		return err
 	}
 	entries, err := db.inventory()

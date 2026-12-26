@@ -129,7 +129,7 @@ func (v *Vault) stage(ctx context.Context, path, code string, m *manifest, entri
 		if name == snapshotHeader {
 			source = "header.fv"
 		}
-		record, err := copyRecord(ctx, filepath.Join(v.root, source), path, name, buf)
+		record, err := copyRecord(ctx, filepath.Join(v.root, source), path, name, buf, -1)
 		if err != nil {
 			return err
 		}
