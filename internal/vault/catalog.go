@@ -81,7 +81,24 @@ func (db catalog) transaction(fn func() error) error {
 	return nil
 }
 
+type catalogMode int
+
+const (
+	readOnly catalogMode = iota
+	readWrite
+	createNew
+)
+
 func openCatalog(path string, master []byte, id string, create bool) (catalog, error) {
+	mode := readWrite
+	if create {
+		mode = createNew
+	}
+	return connectCatalog(path, master, id, mode)
+}
+
+func connectCatalog(path string, master []byte, id string, mode catalogMode) (catalog, error) {
+	create := mode == createNew
 	key, err := subkey(master, "FVCatal1")
 	if err != nil {
 		return 0, err
@@ -89,6 +106,9 @@ func openCatalog(path string, master []byte, id string, create bool) (catalog, e
 	defer clear(key)
 	var db catalog
 	flags := int32(2) // READWRITE, never implicitly recreate a missing catalog
+	if mode == readOnly {
+		flags = 1
+	}
 	if create {
 		flags |= 4
 	}
@@ -116,7 +136,11 @@ func openCatalog(path string, master []byte, id string, create bool) (catalog, e
 	if err != nil || len(version) != 1 || !strings.HasPrefix(version[0][0], "4.") {
 		return 0, ErrNative
 	}
-	for _, q := range []string{"PRAGMA temp_store=MEMORY", "PRAGMA foreign_keys=ON", "PRAGMA synchronous=FULL", "PRAGMA journal_mode=DELETE", "PRAGMA trusted_schema=OFF"} {
+	options := []string{"PRAGMA temp_store=MEMORY", "PRAGMA foreign_keys=ON", "PRAGMA trusted_schema=OFF"}
+	if mode != readOnly {
+		options = append(options, "PRAGMA synchronous=FULL", "PRAGMA journal_mode=DELETE")
+	}
+	for _, q := range options {
 		if db.exec(q) != nil {
 			return 0, ErrCatalog
 		}
