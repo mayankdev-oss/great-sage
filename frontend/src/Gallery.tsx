@@ -1,3 +1,4 @@
+import { Viewer } from "./Viewer";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -98,6 +99,8 @@ export function Gallery({
   summary,
 }: Props) {
   const [filter, setFilter] = useState(allDates);
+  const [selected, setSelected] = useState<number>();
+  const scrollPosition = useRef(0);
   const [editing, setEditing] = useState(false);
   const [history, setHistory] = useState([""]);
   const [page, setPage] = useState(empty);
@@ -269,7 +272,17 @@ export function Gallery({
                   {undated && !filter.UndatedOnly && <h2>Undated</h2>}
                   <div className="photo-grid">
                     {items.map((photo) => (
-                      <div key={photo.ID} className="tile">
+                      <button
+                        key={photo.ID}
+                        className="tile"
+                        onClick={() => {
+                          scrollPosition.current = grid.current?.scrollTop ?? 0;
+                          setSelected(page.Items.indexOf(photo));
+                        }}
+                        aria-label={
+                          "Open " + photo.Name + ", " + describeDay(photo.Day)
+                        }
+                      >
                         <PhotoImage session={session} photo={photo} />
                         <span className="tile-name" title={photo.Name}>
                           {photo.Name}
@@ -279,7 +292,7 @@ export function Gallery({
                             {describeDay(photo.Day)}
                           </span>
                         )}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -309,6 +322,22 @@ export function Gallery({
           </>
         )}
       </div>
+      {selected !== undefined && page.Items[selected] && (
+        <Viewer
+          session={session}
+          initial={page}
+          cursors={history}
+          filter={filter}
+          index={selected}
+          lock={lock}
+          close={() => {
+            setSelected(undefined);
+            requestAnimationFrame(() =>
+              grid.current?.scrollTo(0, scrollPosition.current),
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -48,7 +48,11 @@ interface Bridge extends PhotoBridge {
 declare global {
   interface Window {
     go: { main: { App: Bridge } };
-    runtime: { EventsOn: (name: string, callback: () => void) => () => void };
+    runtime: {
+      WindowFullscreen(): void;
+      WindowUnfullscreen(): void;
+      EventsOn: (name: string, callback: () => void) => () => void;
+    };
   }
 }
 const api = () => window.go.main.App;
