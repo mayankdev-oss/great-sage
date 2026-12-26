@@ -42,7 +42,7 @@ func main() {
 		BackgroundColour: options.NewRGB(250, 249, 244),
 		AssetServer:      &assetserver.Options{Assets: assets},
 		Bind:             []interface{}{app}, OnStartup: app.startup,
-		OnShutdown: func(_ context.Context) { app.Lock() },
+		OnShutdown: func(_ context.Context) { app.lock(false) },
 		Windows:    &win.Options{OnSuspend: func() { go app.Lock() }, OnResume: func() { go app.Lock() }},
 	})
 	if err != nil {

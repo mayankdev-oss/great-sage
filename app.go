@@ -21,6 +21,7 @@ type App struct {
 	ops, mu      sync.Mutex
 	last         time.Time
 	cancel       context.CancelFunc
+	locking      int
 	session      *vault.Vault
 	folder, code string
 }
@@ -30,6 +31,11 @@ func (a *App) begin() (context.Context, func(), error) {
 		return nil, nil, errBusy
 	}
 	a.mu.Lock()
+	if a.cancel != nil || a.locking != 0 {
+		a.mu.Unlock()
+		a.ops.Unlock()
+		return nil, nil, errBusy
+	}
 	ctx, cancel := context.WithCancel(a.ctx)
 	a.cancel = cancel
 	a.last = time.Now()
@@ -49,14 +55,19 @@ func (a *App) Activity() {
 	a.mu.Unlock()
 }
 
-func (a *App) Lock() {
+func (a *App) Lock() { a.lock(true) }
+
+func (a *App) lock(notify bool) {
 	a.mu.Lock()
+	a.locking++
 	if a.cancel != nil {
 		a.cancel()
 	}
 	a.last = time.Now()
 	a.mu.Unlock()
-	runtime.EventsEmit(a.ctx, "locked")
+	if notify {
+		runtime.EventsEmit(a.ctx, "locked")
+	}
 	a.ops.Lock()
 	defer a.ops.Unlock()
 	if a.session != nil {
@@ -64,6 +75,9 @@ func (a *App) Lock() {
 	}
 	a.session = nil
 	a.folder, a.code = "", ""
+	a.mu.Lock()
+	a.locking--
+	a.mu.Unlock()
 }
 
 func (a *App) startup(ctx context.Context) {
@@ -91,12 +105,26 @@ func (a *App) startup(ctx context.Context) {
 	}()
 }
 
-func pick(ctx context.Context, title string) (string, error) {
-	path, err := runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: title, CanCreateDirectories: true})
-	if err != nil || path == "" {
+// A modal picker can outlive the session. Keep the command reserved via
+// cancel but release ops so Lock can dispose the catalog and keys now.
+func (a *App) dialog(ctx context.Context, show func() (string, error)) (string, error) {
+	a.ops.Unlock()
+	result, err := show()
+	a.ops.Lock()
+	if ctx.Err() != nil {
 		return "", errCancel
 	}
-	return filepath.Clean(path), nil
+	return result, err
+}
+
+func (a *App) pick(ctx context.Context, title string) (string, error) {
+	return a.dialog(ctx, func() (string, error) {
+		path, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: title, CanCreateDirectories: true})
+		if err != nil || path == "" {
+			return "", errCancel
+		}
+		return filepath.Clean(path), nil
+	})
 }
 
 // The bridge receives a label only. No command accepts a path from the page.
@@ -109,7 +137,7 @@ func (a *App) Choose() (string, error) {
 	if a.session != nil {
 		return "", errBusy
 	}
-	folder, err := pick(a.ctx, "Select a local vault folder")
+	folder, err := a.pick(ctx, "Select a local vault folder")
 	if err != nil || ctx.Err() != nil {
 		return "", errCancel
 	}
@@ -129,10 +157,11 @@ func (a *App) ShowRecovery() error {
 	if a.code == "" {
 		a.code = vault.GenerateRecovery()
 	}
-	_, err = runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
+	options := runtime.MessageDialogOptions{
 		Title: "Family Vault • Recovery key", Type: runtime.InfoDialog,
 		Message: "Write this key down and store it away from this PC. Anyone with it can open the entire vault.\n\n" + a.code + "\n\nEnter it in the next step. If you lose both credentials there is no reset.",
-	})
+	}
+	_, err = a.dialog(ctx, func() (string, error) { return runtime.MessageDialog(a.ctx, options) })
 	if err != nil || ctx.Err() != nil {
 		return errCancel
 	}
@@ -205,7 +234,7 @@ func (a *App) Transfer(export bool) (Result, error) {
 	if export {
 		title = "Export readable photos into an empty folder"
 	}
-	path, err := pick(a.ctx, title)
+	path, err := a.pick(ctx, title)
 	if err != nil || ctx.Err() != nil {
 		return Result{}, errCancel
 	}

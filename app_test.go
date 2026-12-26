@@ -45,3 +45,25 @@ func TestPrivateErrorBoundary(t *testing.T) {
 		t.Fatal("cancel translation")
 	}
 }
+
+func TestLockDuringPicker(t *testing.T) {
+	a := App{ctx: context.Background(), folder: "private", code: "discard", session: &vault.Vault{}}
+	ctx, done, err := a.begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	result, err := a.dialog(ctx, func() (string, error) {
+		if _, _, e := a.begin(); e != errBusy {
+			t.Fatal("concurrent operation admitted")
+		}
+		a.lock(false)
+		if a.session != nil || a.code != "" || a.folder != "" {
+			t.Fatal("session retained while picker open")
+		}
+		return "late selection", nil
+	})
+	if result != "" || err != errCancel {
+		t.Fatal("late result accepted")
+	}
+}
