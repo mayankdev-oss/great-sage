@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -21,6 +22,7 @@ func TestThousandFiles(t *testing.T) {
 	v, code := makeVault(t)
 	src, dst := t.TempDir(), t.TempDir()
 	expected := map[string][]byte{}
+	skipped := map[string][]byte{}
 	for i := range 1000 {
 		name := filepath.Join(fmt.Sprintf("album %02d", i/50), fmt.Sprintf("photo %04d.png", i))
 		path := filepath.Join(src, name)
@@ -43,6 +45,11 @@ func TestThousandFiles(t *testing.T) {
 				path += ".heic"
 			}
 			b = []byte("invalid")
+			rel, err := filepath.Rel(src, path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			skipped[rel] = b
 		}
 		if err := os.WriteFile(path, b, 0600); err != nil {
 			t.Fatal(err)
@@ -59,13 +66,23 @@ func TestThousandFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	backup := t.TempDir()
-	snapshot, err := reopened.backup(ctx, backup, code, testDisks)
+	backup := os.Getenv("FV_BATCH_BACKUP_ROOT")
+	var snapshot Snapshot
+	if backup == "" {
+		backup = t.TempDir()
+		t.Log("using simulated disk independence")
+		snapshot, err = reopened.backup(ctx, backup, code, testDisks)
+	} else {
+		// Only write a new generation. Leave the test snapshot available for
+		// inspection instead of deleting anything on an owner-selected disk.
+		t.Log("using the production disk check and a dedicated external test folder")
+		snapshot, err = reopened.Backup(ctx, backup, code)
+	}
 	reopened.Lock()
 	if err != nil || snapshot.Photos != 900 {
 		t.Fatal(snapshot, err)
 	}
-	t.Log("verified backup of 900 encrypted objects with simulated disk independence")
+	t.Log("verified backup of 900 encrypted objects")
 	restored := t.TempDir()
 	receipt, err := Restore(ctx, filepath.Join(backup, snapshot.Folder), restored, code)
 	if err != nil || receipt.Photos != 900 {
@@ -88,5 +105,22 @@ func TestThousandFiles(t *testing.T) {
 			}
 		}
 	}
-	t.Log("900 unique images, 80 duplicate paths, 20 skips, 980 byte-identical exports after restore and passphrase reset")
+	for name, want := range skipped {
+		got, err := os.ReadFile(filepath.Join(src, name))
+		if err != nil || !bytes.Equal(got, want) {
+			t.Fatal("skipped source changed", name)
+		}
+	}
+	files := 0
+	err = filepath.WalkDir(dst, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		files++
+		return nil
+	})
+	if err != nil || files != 980 || len(skipped) != 20 {
+		t.Fatal(files, err)
+	}
+	t.Log("all 1000 sources unchanged, 900 unique images, 80 duplicate paths, 20 skips, 980 byte-identical exports after restore and passphrase reset")
 }
