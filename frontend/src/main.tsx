@@ -34,7 +34,11 @@ interface Bridge {
   Backup(code: string): Promise<Snapshot>;
   Restore(code: string): Promise<Snapshot>;
   ShowRecovery(): Promise<void>;
-  Open(mode: Mode, password: string, code: string): Promise<string>;
+  Open(
+    mode: Mode,
+    password: string,
+    code: string,
+  ): Promise<{ Photos: string; Session: string }>;
   Transfer(exporting: boolean): Promise<{ Photos: string; Report: Report }>;
   Lock(): Promise<void>;
   Activity(): Promise<void>;
@@ -66,6 +70,7 @@ function App() {
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [session, setSession] = useState("");
   const [count, setCount] = useState<string>();
   const [confirm, setConfirm] = useState(false);
   const [report, setReport] = useState<{ data: Report; exported: boolean }>();
@@ -84,6 +89,7 @@ function App() {
     setCode("");
     setError("");
     setBusy("");
+    setSession("");
     setCount(undefined);
     setConfirm(false);
     setReport(undefined);
@@ -143,7 +149,7 @@ function App() {
   function submitArchive(secret: string) {
     const restoring = archive === "restore";
     void run(
-      restoring ? "Restoring and verifying�" : "Copying and verifying�",
+      restoring ? "Restoring and verifying…" : "Copying and verifying…",
       () => (restoring ? api().Restore(secret) : api().Backup(secret)),
       (result) => {
         setArchive(undefined);
@@ -172,7 +178,7 @@ function App() {
       },
     );
   }
-  const unlocked = count !== undefined;
+  const unlocked = count !== undefined && session !== "";
   const creating = mode === "create";
   const unlock = mode === "unlock";
   const ready = folder && pass && (unlock || (code && (!creating || shown)));
@@ -242,7 +248,8 @@ function App() {
                       setPass("");
                       setCode("");
                       setVisible(false);
-                      setCount(n);
+                      setSession(n.Session);
+                      setCount(n.Photos);
                     },
                   );
                 }}

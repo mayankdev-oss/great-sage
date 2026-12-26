@@ -27,6 +27,7 @@ func (a *App) Backup(code string) (vault.Snapshot, error) {
 		// Reopening the live catalog failed after freezing it for backup.
 		a.session.Lock()
 		a.session = nil
+		a.generation = ""
 		a.folder, a.code = "", ""
 		runtime.EventsEmit(a.ctx, "locked")
 	}

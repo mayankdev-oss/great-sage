@@ -24,9 +24,14 @@ type App struct {
 	locking      int
 	session      *vault.Vault
 	folder, code string
+	generation   string
 }
 
 func (a *App) begin() (context.Context, func(), error) {
+	return a.reserve(true)
+}
+
+func (a *App) reserve(active bool) (context.Context, func(), error) {
 	if !a.ops.TryLock() {
 		return nil, nil, errBusy
 	}
@@ -38,7 +43,9 @@ func (a *App) begin() (context.Context, func(), error) {
 	}
 	ctx, cancel := context.WithCancel(a.ctx)
 	a.cancel = cancel
-	a.last = time.Now()
+	if active {
+		a.last = time.Now()
+	}
 	a.mu.Unlock()
 	return ctx, func() {
 		cancel()
@@ -74,6 +81,7 @@ func (a *App) lock(notify bool) {
 		a.session.Lock()
 	}
 	a.session = nil
+	a.generation = ""
 	a.folder, a.code = "", ""
 	a.mu.Lock()
 	a.locking--
@@ -170,7 +178,7 @@ func (a *App) ShowRecovery() error {
 
 func publicError(err error) error {
 	for _, known := range []error{vault.ErrNative, vault.ErrCatalog, vault.ErrCredential, vault.ErrShort, vault.ErrConfirm, vault.ErrObject, vault.ErrLocked, vault.ErrFolder, vault.ErrBusy, vault.ErrEmpty, vault.ErrSpace, vault.ErrCollision,
-		vault.ErrDisk, vault.ErrReceipt, vault.ErrSnapshot} {
+		vault.ErrDisk, vault.ErrReceipt, vault.ErrSnapshot, vault.ErrPhoto, vault.ErrFilter} {
 		if errors.Is(err, known) {
 			return known
 		}
@@ -181,20 +189,20 @@ func publicError(err error) error {
 	return errors.New("operation failed. Check folder access and available space")
 }
 
-func (a *App) Open(mode, pass, code string) (string, error) {
+func (a *App) Open(mode, pass, code string) (Opened, error) {
 	ctx, done, err := a.begin()
 	if err != nil {
-		return "", err
+		return Opened{}, err
 	}
 	defer done()
 	if a.folder == "" || a.session != nil {
-		return "", vault.ErrLocked
+		return Opened{}, vault.ErrLocked
 	}
 	var v *vault.Vault
 	switch mode {
 	case "create":
 		if a.code == "" {
-			return "", vault.ErrConfirm
+			return Opened{}, vault.ErrConfirm
 		}
 		v, err = vault.Create(a.folder, pass, a.code, code)
 	case "unlock":
@@ -202,19 +210,17 @@ func (a *App) Open(mode, pass, code string) (string, error) {
 	case "recover":
 		v, err = vault.Recover(a.folder, code, pass)
 	default:
-		return "", vault.ErrLocked
+		return Opened{}, vault.ErrLocked
 	}
 	if err != nil {
-		return "", publicError(err)
+		return Opened{}, publicError(err)
 	}
 	n, err := v.Count()
 	if ctx.Err() != nil || err != nil {
 		v.Lock()
-		return "", vault.ErrLocked
+		return Opened{}, vault.ErrLocked
 	}
-	a.session = v
-	a.code = ""
-	return n, nil
+	return a.opened(v, n), nil
 }
 
 type Result struct {
