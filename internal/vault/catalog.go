@@ -166,6 +166,11 @@ func connectCatalog(path string, master []byte, id string, mode catalogMode) (ca
 	if err != nil || len(rows) != 1 || rows[0][0] != id {
 		return 0, ErrCatalog
 	}
+	if mode != readOnly {
+		if err := db.initGallery(); err != nil {
+			return 0, err
+		}
+	}
 	ok = true
 	return db, nil
 }

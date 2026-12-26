@@ -208,6 +208,10 @@ func (v *Vault) importOne(ctx context.Context, root, path string, size uint64) (
 	if err != nil {
 		return false, err
 	}
+	info := readMetadata(src, format)
+	if _, err = src.Seek(0, 0); err != nil {
+		return false, err
+	}
 	rel, err := filepath.Rel(root, path)
 	if err != nil || !filepath.IsLocal(rel) {
 		return false, ErrFolder
@@ -266,20 +270,25 @@ func (v *Vault) importOne(ctx context.Context, root, path string, size uint64) (
 	if err = publish(tmp, dest, false); err != nil {
 		return false, ErrObject
 	}
-	return false, v.commit(o, path, rel, identity)
+	return false, v.commit(o, path, rel, identity, &info)
 }
 
 func (v *Vault) addSource(path, rel, identity, id string) error {
 	return v.db.exec("INSERT OR IGNORE INTO sources VALUES(?,?,?,?)", path, rel, identity, id)
 }
 
-func (v *Vault) commit(o object, path, rel, identity string) error {
+func (v *Vault) commit(o object, path, rel, identity string, info *metadata) error {
 	return v.db.transaction(func() error {
 		if err := v.db.exec("INSERT INTO objects VALUES(?,?,?,?)", o.id, o.digest, strconv.FormatInt(o.size, 10), o.format); err != nil {
 			return err
 		}
 		if err := v.addSource(path, rel, identity, o.id); err != nil {
 			return err
+		}
+		if info != nil {
+			if err := v.db.saveMetadata(o.id, rel, *info); err != nil {
+				return err
+			}
 		}
 		return v.db.exec("DELETE FROM pending WHERE id=?", o.id)
 	})
@@ -313,7 +322,7 @@ func (v *Vault) reconcile() error {
 		if path != dest && publish(path, dest, false) != nil {
 			return ErrObject
 		}
-		if err = v.commit(o, r[4], r[5], r[6]); err != nil {
+		if err = v.commit(o, r[4], r[5], r[6], nil); err != nil {
 			return err
 		}
 	}
