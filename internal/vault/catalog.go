@@ -124,7 +124,7 @@ func openCatalog(path string, master []byte, id string, create bool) (catalog, e
 	if create {
 		err = db.transaction(func() error {
 			for _, q := range []string{
-				"CREATE TABLE vault(id TEXT PRIMARY KEY)",
+				"CREATE TABLE pending(id TEXT PRIMARY KEY, digest TEXT UNIQUE, bytes INTEGER, format TEXT, path TEXT, relative TEXT, identity TEXT)", "CREATE TABLE vault(id TEXT PRIMARY KEY)",
 				"CREATE TABLE objects(id TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL)",
 				"CREATE TABLE sources(path TEXT NOT NULL, relative TEXT NOT NULL, identity TEXT NOT NULL, object TEXT NOT NULL REFERENCES objects(id), PRIMARY KEY(path,object))",
 			} {

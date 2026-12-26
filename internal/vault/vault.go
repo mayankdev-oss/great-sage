@@ -165,6 +165,9 @@ func start(root, pass, code, confirmation string, create, recovering bool) (*Vau
 			return nil, err
 		}
 	}
+	if err = v.reconcile(); err != nil {
+		return nil, err
+	}
 	ok = true
 	return v, nil
 }
