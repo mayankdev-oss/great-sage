@@ -4,9 +4,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"os"
+	"os/exec"
 	"path/filepath"
 	goruntime "runtime"
 	"testing"
@@ -47,6 +50,29 @@ func TestNativeGalleryBridge(t *testing.T) {
 	if err = f.Close(); err != nil {
 		t.Fatal(err)
 	}
+	models := os.Getenv("FV_FACE_TEST") == "1"
+	samples := models && os.Getenv("FV_OPENCV_TEST") == "1"
+	count := 1
+	if samples {
+		raw, err := exec.Command("python", "scripts/opencv-reference.py").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer clear(raw)
+		var fixtures []struct {
+			Name string
+			PNG  []byte
+		}
+		if json.Unmarshal(raw, &fixtures) != nil || len(fixtures) != 3 {
+			t.Fatal("test fixtures")
+		}
+		for _, img := range fixtures {
+			if err := os.WriteFile(filepath.Join(source, img.Name+".png"), img.PNG, 0600); err != nil {
+				t.Fatal(err)
+			}
+			count++
+		}
+	}
 	code := vault.GenerateRecovery()
 	v, err := vault.Create(root, "only a disposable test", code, code)
 	if err != nil {
@@ -54,7 +80,7 @@ func TestNativeGalleryBridge(t *testing.T) {
 	}
 	r, err := v.Import(context.Background(), source)
 	v.Lock()
-	if err != nil || r.Verified != 1 {
+	if err != nil || int(r.Verified) != count {
 		t.Fatal(r, err)
 	}
 
@@ -77,7 +103,7 @@ func TestNativeGalleryBridge(t *testing.T) {
 				}
 				runtime.Quit(ctx)
 			}()
-			runtime.WindowExecJS(ctx, bridgeCheck)
+			runtime.WindowExecJS(ctx, fmt.Sprintf("window.testModels=%t; window.sampleCount=%d;", models, count)+bridgeCheck)
 		},
 		OnShutdown: func(context.Context) { app.lock(false) },
 	})
@@ -101,11 +127,11 @@ const bridgeCheck = `
  try {
   stage="open";
   const view=await api.Open("unlock","only a disposable test","");
-  if(!view.Session || view.Photos!=="1")throw Error();
+  if(!view.Session || Number(view.Photos)!==window.sampleCount)throw Error();
   stage="undated filter";
   const page=await api.ListPhotos(view.Session,{From:"",To:"",UndatedOnly:true,IncludeUndated:false},"");
-  if(page.Total!==1||page.Items[0].Name!=="trial.png")throw Error();
-  const id=page.Items[0].ID;
+  if(page.Total!==window.sampleCount)throw Error();
+  const id=page.Items.find(p=>p.Name==="trial.png").ID;
   for(const full of [false,true]){
     stage=full?"full resolution":"preview";
     const image=await api.ReadPhoto(view.Session,id,full);
@@ -117,13 +143,53 @@ const bridgeCheck = `
     URL.revokeObjectURL(url);
     if(img.naturalWidth!==(full?832:480))throw Error();
   }
+  stage="consent";
+  if((await api.FaceIndex(view.Session,"status")).Enabled)throw Error();
+  async function mustReject(fn) {
+    try { await fn(); } catch { return; }
+    throw Error();
+  }
+  await mustReject(()=>api.FaceIndex(view.Session,"next"));
+  await mustReject(()=>api.ChooseReference(view.Session,id));
+  if(window.testModels){
+    stage="enable embedded models";
+    if(!(await api.FaceIndex(view.Session,"enable")).Enabled)throw Error();
+    stage="process photos";
+    let progress;
+    for(let i=1;i<=page.Total;i++){
+      progress=await api.FaceIndex(view.Session,"next");
+      if(progress.Done!==i||progress.Failed!==0)throw Error();
+    }
+    if(progress.NoFaces!==1)throw Error();
+    stage="reject blank reference";
+    await mustReject(()=>api.ChooseReference(view.Session,id));
+    if(page.Total>1){
+      stage="choose group face";
+      const group=page.Items.find(p=>p.Name==="group.png");
+      const ref=await api.ChooseReference(view.Session,group.ID);
+      if(ref.Choices.length!==2||!ref.Image.Data||JSON.stringify(ref).includes("Vector"))throw Error();
+      const query={Face:ref.Choices[0].Handle,IncludeUndated:true};
+      stage="rank results";
+      const list=()=>api.ListPhotos(view.Session,query,"");
+      const matches=await list();
+      if(matches.Total!==2||!matches.Items[0].Match.W)throw Error();
+      stage="dismiss result";
+      await api.WrongPerson(view.Session,query.Face,matches.Items[0].ID);
+      if((await list()).Total!==1)throw Error();
+      stage="discard reference";
+      await api.ClearReference(view.Session);
+      await mustReject(list);
+    }
+    stage="remove index";
+    const disabled=await api.FaceIndex(view.Session,"disable");
+    if(disabled.Enabled||disabled.Done!==0)throw Error();
+  }
   stage="fullscreen API";
   if(typeof window.runtime.WindowFullscreen!=="function"||typeof window.runtime.WindowUnfullscreen!=="function")throw Error();
   stage="lock";
   await api.Lock();
-  let rejected=false;
-  try{await api.ReadPhoto(view.Session,id,false)}catch{rejected=true}
-  if(!rejected)throw Error();
+  await mustReject(()=>api.ReadPhoto(view.Session,id,false));
+  await mustReject(()=>api.FaceIndex(view.Session,"status"));
   stage="ok";
  }finally{
   await window.go.main.GalleryProbe.Finish(stage);
