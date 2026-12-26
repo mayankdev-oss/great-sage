@@ -19,13 +19,26 @@ The build downloads pinned dependencies, runs frontend tests, bundles the assets
 
 1. Choose **Create a vault** and select an empty local NTFS folder outside sync services. Use a passphrase of at least 15 characters. Choose **Show key**, record the offline recovery key away from this PC and re-enter it, including the hyphens.
 2. **Import a folder** copies supported JPEG and PNG files recursively. Each object is decrypted and compared before commit. Duplicate bytes share one object and retain separate source mappings. Malformed images, HEIC and oversized files are skipped. Your source files stay visible outside the vault.
-3. **Lock vault** or press Escape. Reopen with the passphrase. A pending verified rename is reconciled when the vault opens. Reselect the import folder to retry after interruption.
+3. Open any photo in the private gallery. Choose **Vault tools** to return to backup and export, or **Lock vault** to end your session. Reopen with the passphrase. A pending verified rename is reconciled when the vault opens. Reselect the import folder to retry after interruption.
 4. **Back up vault** requires the recovery key and a separate physical disk. Pick a dedicated folder on local NTFS storage that Windows reports as a fixed drive. The app checks Windows disk numbers before copying and again before publication. A second partition on the same disk is rejected. Unsupported or ambiguous layouts fail closed. Avoid virtual, pooled and synced storage.
 5. Wait for the verified photo count and snapshot folder name. Each run creates a new `FamilyVault-…` directory. Keep the entire folder together. A directory without `complete.fv` is incomplete.
 6. Lock, choose **Restore from backup**, enter the offline recovery key, select that snapshot, then select an empty local NTFS folder. Restore checks the encrypted copy before publishing the vault header. The app stays locked. Use the passphrase from the time of backup or choose **Use recovery key** and reselect the restored folder to reset the passphrase. Older snapshots keep their own credentials.
 7. **Export all originals** writes readable files to an empty folder. Compare relative paths and file bytes against your test inputs. Export stops on conflicting names and never replaces existing files.
 
 Keep import, vault, export and backup folders separate. Both credentials open the entire archive. Losing both means losing access. Do not put keys, vaults, private paths or photos in Git.
+
+## Private gallery
+
+Unlocking a nonempty vault opens the gallery. A verified object appears once even when several original paths refer to it. Export still includes each mapping. Photos sort by newest capture day, then file name and object ID. The grid loads up to 24 per page.
+
+- **Capture dates** filters by the camera's local calendar day. From and Through are inclusive. Leave either end open or select the same date twice for a single day. Clear **Include undated** for a strict date range. **Undated** shows only photos without a valid EXIF DateTimeOriginal. File modification and import dates are never substituted.
+- **Open a tile** for the full-screen viewer. Use the arrow keys or side controls to move through filtered results, including across page boundaries. The percentage button selects actual size. Use +, -, the mouse wheel or double-click to zoom. Drag to pan. Press 0 to fit the frame.
+- **Escape** in the viewer returns to the original grid position. Escape in the grid locks the vault. **Lock vault** also works directly from the viewer. Lock discards the current session, image URLs and filter state.
+- **Vault tools** opens the backup, import and export controls. **Browse photos** returns to the gallery.
+
+The first browse of an older vault reads capture dates and orientation from verified encrypted objects in batches of 16. The original source folders are unnecessary. Metadata is stored inside SQLCipher. Thumbnails are generated on demand with a 480-pixel maximum edge. Each photo is authenticated before decoding, and display copies omit EXIF. The full viewer keeps the original pixel dimensions. Its 16 MiB transfer limit may require JPEG recompression, including for large PNGs. Only export returns the exact original bytes.
+
+A damaged or missing object shows as unavailable. Retry after restoring the data and reopening the vault. No photo files are written for browsing. Memory, OS paging, screenshots and WebView profile behavior still need privacy review.
 
 ## Snapshot format and failure handling
 
@@ -43,7 +56,10 @@ After the first build, run the normal checks from the repository root.
 go vet ./...
 go test -race ./...
 npm --prefix frontend test
+./scripts/test-gallery.ps1
 ```
+
+The gallery script uses the built frontend and launches a hidden WebView2 test with a temporary encrypted vault. It checks the native session, an undated query, thumbnail and full-resolution image decoding, and denial of reads after lock.
 
 For the opt-in 1,000-file rehearsal, use a fixed local NTFS temporary directory with at least 1 GiB free for the import reserve.
 
@@ -59,6 +75,6 @@ To exercise physical disk checks, set `FV_BATCH_BACKUP_ROOT` to an existing dedi
 ## Remaining work
 
 - Rehearse a real drive disconnect, disk-full recovery, crash boundaries, Windows session changes and a restore on a fresh PC. Verify WebView and OS privacy behavior before using personal data.
-- Add import preview, job progress, an explicit long-job lock mode, private browsing, a viewer and date filters.
+- Add import preview, job progress and an explicit long-job lock mode. Profile browsing performance with a large real-world vault.
 - Add optional offline face search and reviewed family playback.
 - Review native dependencies, licenses, privacy and installer packaging before distribution.
