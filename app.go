@@ -1,0 +1,226 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/mayankdev-oss/great-sage/internal/vault"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+)
+
+var errBusy = errors.New("another operation is in progress")
+var errCancel = errors.New("cancelled")
+
+// ops protects the session. mu protects cancellation, including while a
+// native picker or a large file is open. Never wait for ops holding mu.
+type App struct {
+	ctx          context.Context
+	ops, mu      sync.Mutex
+	last         time.Time
+	cancel       context.CancelFunc
+	session      *vault.Vault
+	folder, code string
+}
+
+func (a *App) begin() (context.Context, func(), error) {
+	if !a.ops.TryLock() {
+		return nil, nil, errBusy
+	}
+	a.mu.Lock()
+	ctx, cancel := context.WithCancel(a.ctx)
+	a.cancel = cancel
+	a.last = time.Now()
+	a.mu.Unlock()
+	return ctx, func() {
+		cancel()
+		a.mu.Lock()
+		a.cancel = nil
+		a.mu.Unlock()
+		a.ops.Unlock()
+	}, nil
+}
+
+func (a *App) Activity() {
+	a.mu.Lock()
+	a.last = time.Now()
+	a.mu.Unlock()
+}
+
+func (a *App) Lock() {
+	a.mu.Lock()
+	if a.cancel != nil {
+		a.cancel()
+	}
+	a.last = time.Now()
+	a.mu.Unlock()
+	runtime.EventsEmit(a.ctx, "locked")
+	a.ops.Lock()
+	defer a.ops.Unlock()
+	if a.session != nil {
+		a.session.Lock()
+	}
+	a.session = nil
+	a.folder, a.code = "", ""
+}
+
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+	a.Activity()
+	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		wasAvailable := true
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				a.mu.Lock()
+				idle := time.Since(a.last) >= 5*time.Minute
+				a.mu.Unlock()
+				available := desktopAvailable()
+				if idle || (!available && wasAvailable) {
+					a.Lock()
+				}
+				wasAvailable = available
+			}
+		}
+	}()
+}
+
+func pick(ctx context.Context, title string) (string, error) {
+	path, err := runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: title, CanCreateDirectories: true})
+	if err != nil || path == "" {
+		return "", errCancel
+	}
+	return filepath.Clean(path), nil
+}
+
+// The bridge receives a label only. No command accepts a path from the page.
+func (a *App) Choose() (string, error) {
+	ctx, done, err := a.begin()
+	if err != nil {
+		return "", err
+	}
+	defer done()
+	if a.session != nil {
+		return "", errBusy
+	}
+	folder, err := pick(a.ctx, "Select a local vault folder")
+	if err != nil || ctx.Err() != nil {
+		return "", errCancel
+	}
+	a.folder, a.code = folder, ""
+	return filepath.Base(folder), nil
+}
+
+func (a *App) ShowRecovery() error {
+	ctx, done, err := a.begin()
+	if err != nil {
+		return err
+	}
+	defer done()
+	if a.folder == "" || a.session != nil {
+		return vault.ErrLocked
+	}
+	if a.code == "" {
+		a.code = vault.GenerateRecovery()
+	}
+	_, err = runtime.MessageDialog(a.ctx, runtime.MessageDialogOptions{
+		Title: "Family Vault • Recovery key", Type: runtime.InfoDialog,
+		Message: "Write this key down and store it away from this PC. Anyone with it can open the entire vault.\n\n" + a.code + "\n\nEnter it in the next step. If you lose both credentials there is no reset.",
+	})
+	if err != nil || ctx.Err() != nil {
+		return errCancel
+	}
+	return nil
+}
+
+func publicError(err error) error {
+	for _, known := range []error{vault.ErrNative, vault.ErrCatalog, vault.ErrCredential, vault.ErrShort, vault.ErrConfirm, vault.ErrObject, vault.ErrLocked, vault.ErrFolder, vault.ErrBusy, vault.ErrEmpty, vault.ErrSpace, vault.ErrCollision} {
+		if errors.Is(err, known) {
+			return known
+		}
+	}
+	if errors.Is(err, context.Canceled) {
+		return errCancel
+	}
+	return errors.New("operation failed. Check folder access and available space")
+}
+
+func (a *App) Open(mode, pass, code string) (string, error) {
+	ctx, done, err := a.begin()
+	if err != nil {
+		return "", err
+	}
+	defer done()
+	if a.folder == "" || a.session != nil {
+		return "", vault.ErrLocked
+	}
+	var v *vault.Vault
+	switch mode {
+	case "create":
+		if a.code == "" {
+			return "", vault.ErrConfirm
+		}
+		v, err = vault.Create(a.folder, pass, a.code, code)
+	case "unlock":
+		v, err = vault.Unlock(a.folder, pass)
+	case "recover":
+		v, err = vault.Recover(a.folder, code, pass)
+	default:
+		return "", vault.ErrLocked
+	}
+	if err != nil {
+		return "", publicError(err)
+	}
+	n, err := v.Count()
+	if ctx.Err() != nil || err != nil {
+		v.Lock()
+		return "", vault.ErrLocked
+	}
+	a.session = v
+	a.code = ""
+	return n, nil
+}
+
+type Result struct {
+	Photos string
+	Report vault.Report
+}
+
+func (a *App) Transfer(export bool) (Result, error) {
+	ctx, done, err := a.begin()
+	if err != nil {
+		return Result{}, err
+	}
+	defer done()
+	if a.session == nil {
+		return Result{}, vault.ErrLocked
+	}
+	title := "Select a folder to copy into the vault"
+	if export {
+		title = "Export readable photos into an empty folder"
+	}
+	path, err := pick(a.ctx, title)
+	if err != nil || ctx.Err() != nil {
+		return Result{}, errCancel
+	}
+	var r Result
+	if export {
+		r.Report, err = a.session.Export(ctx, path)
+	} else {
+		r.Report, err = a.session.Import(ctx, path)
+	}
+	if err != nil {
+		return Result{}, publicError(err)
+	}
+	r.Photos, err = a.session.Count()
+	if err != nil {
+		return Result{}, publicError(err)
+	}
+	return r, nil
+}

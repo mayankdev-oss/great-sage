@@ -1,0 +1,7 @@
+{
+ "name":"Family Vault",
+ "outputfilename":"FamilyVault",
+ "frontend:install":"npm ci",
+ "frontend:build":"npm run build",
+ "author":{"name":"mayankdev-oss"}
+}
