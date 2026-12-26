@@ -44,49 +44,56 @@ func (w *imageBuffer) Write(p []byte) (int, error) {
 // Decode only a complete authenticated object belonging to this catalog.
 // Original file bytes, EXIF (including GPS) and source paths stay in Go.
 func (v *Vault) ReadPhoto(ctx context.Context, id string, full bool) (DisplayImage, error) {
-	if v.db == 0 {
-		return DisplayImage{}, ErrLocked
-	}
-	if !hexID(id, 32) {
-		return DisplayImage{}, ErrPhoto
-	}
-	rows, err := v.db.query("SELECT format,digest,bytes,orientation FROM objects JOIN photo_info ON object=id WHERE id=? AND provenance<>'unavailable'", id)
+	img, format, err := v.decodePhoto(ctx, id)
 	if err != nil {
 		return DisplayImage{}, err
-	}
-	if len(rows) != 1 {
-		return DisplayImage{}, ErrPhoto
-	}
-	r := rows[0]
-	n, err := strconv.ParseInt(r[2], 10, 64)
-	if err != nil {
-		return DisplayImage{}, ErrCatalog
-	}
-	orientation, err := strconv.Atoi(r[3])
-	if err != nil || orientation < 1 || orientation > 8 {
-		return DisplayImage{}, ErrCatalog
-	}
-	data, err := v.original(ctx, object{id, r[0], r[1], n})
-	if err != nil {
-		return DisplayImage{}, err
-	}
-	defer clear(data)
-	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil || format != r[0] || !validDimensions(cfg) {
-		return DisplayImage{}, ErrPhoto
-	}
-	img, _, err := image.Decode(jobReader{ctx, bytes.NewReader(data)})
-	if ctx.Err() != nil {
-		return DisplayImage{}, ctx.Err()
-	}
-	if err != nil {
-		return DisplayImage{}, ErrPhoto
 	}
 	if !full {
 		img = thumbnail(img)
 	}
-	img = orient(img, orientation)
 	return display(ctx, img, full, format == "png")
+}
+
+func (v *Vault) decodePhoto(ctx context.Context, id string) (image.Image, string, error) {
+	if v.db == 0 {
+		return nil, "", ErrLocked
+	}
+	if !hexID(id, 32) {
+		return nil, "", ErrPhoto
+	}
+	rows, err := v.db.query("SELECT format,digest,bytes,orientation FROM objects JOIN photo_info ON object=id WHERE id=? AND provenance<>'unavailable'", id)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(rows) != 1 {
+		return nil, "", ErrPhoto
+	}
+	r := rows[0]
+	n, err := strconv.ParseInt(r[2], 10, 64)
+	if err != nil {
+		return nil, "", ErrCatalog
+	}
+	orientation, err := strconv.Atoi(r[3])
+	if err != nil || orientation < 1 || orientation > 8 {
+		return nil, "", ErrCatalog
+	}
+	data, err := v.original(ctx, object{id, r[0], r[1], n})
+	if err != nil {
+		return nil, "", err
+	}
+	defer clear(data)
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || format != r[0] || !validDimensions(cfg) {
+		return nil, "", ErrPhoto
+	}
+	img, _, err := image.Decode(jobReader{ctx, bytes.NewReader(data)})
+	if ctx.Err() != nil {
+		return nil, "", ctx.Err()
+	}
+	if err != nil {
+		return nil, "", ErrPhoto
+	}
+	return orient(img, orientation), format, nil
 }
 
 func validDimensions(cfg image.Config) bool {

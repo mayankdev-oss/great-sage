@@ -18,9 +18,12 @@ type Vault struct {
 	writer    *os.File
 	db        catalog
 	objectKey []byte
+	rec       recognition
+	faceReady bool
 }
 
 func (v *Vault) Lock() {
+	v.rec.close()
 	if v.db != 0 {
 		closeDB(v.db)
 	}
