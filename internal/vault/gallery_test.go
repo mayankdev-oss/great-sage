@@ -101,3 +101,58 @@ func TestGalleryCursor(t *testing.T) {
 		t.Fatal("late query")
 	}
 }
+
+func TestMissingLegacyPhotoIsIsolatedAndRetried(t *testing.T) {
+	v, _ := makeVault(t)
+	src := t.TempDir()
+	for i := range 18 {
+		day := fmt.Sprintf("2019:01:%02d", i+1)
+		if err := os.WriteFile(filepath.Join(src, fmt.Sprintf("%02d.png", i)), galleryImage("png", day, 1), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx := context.Background()
+	if r, err := v.Import(ctx, src); err != nil || r.Verified != 18 {
+		t.Fatal(r, err)
+	}
+	entries, err := v.db.inventory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := v.file(entries[0].id)
+	if err = os.Rename(path, path+".offline"); err != nil {
+		t.Fatal(err)
+	}
+	if err = v.db.exec("DELETE FROM photo_info"); err != nil {
+		t.Fatal(err)
+	}
+	q := PhotoFilter{IncludeUndated: true}
+	page, err := v.ListPhotos(ctx, q, "")
+	if err != nil || !page.Preparing {
+		t.Fatal(err, page)
+	}
+	page, err = v.ListPhotos(ctx, q, "")
+	if err != nil || page.Total != 18 || page.Items[17].Day != "" {
+		t.Fatal(err, page)
+	}
+	if _, err = v.ReadPhoto(ctx, entries[0].id, true); err != ErrPhoto {
+		t.Fatal("unavailable photo was displayed")
+	}
+	if _, err = v.ReadPhoto(ctx, page.Items[0].ID, false); err != nil {
+		t.Fatal(err)
+	}
+	root := v.root
+	v.Lock()
+	if err = os.Rename(path+".offline", path); err != nil {
+		t.Fatal(err)
+	}
+	v, err = Unlock(root, testPass)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer v.Lock()
+	page, err = v.ListPhotos(ctx, PhotoFilter{}, "")
+	if err != nil || page.Total != 18 {
+		t.Fatal("repaired photo was missed", err, page)
+	}
+}

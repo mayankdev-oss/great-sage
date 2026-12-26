@@ -50,7 +50,7 @@ func (v *Vault) ReadPhoto(ctx context.Context, id string, full bool) (DisplayIma
 	if !hexID(id, 32) {
 		return DisplayImage{}, ErrPhoto
 	}
-	rows, err := v.db.query("SELECT format,digest,bytes,orientation FROM objects JOIN photo_info ON object=id WHERE id=?", id)
+	rows, err := v.db.query("SELECT format,digest,bytes,orientation FROM objects JOIN photo_info ON object=id WHERE id=? AND provenance<>'unavailable'", id)
 	if err != nil {
 		return DisplayImage{}, err
 	}

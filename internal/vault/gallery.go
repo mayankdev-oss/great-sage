@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"path/filepath"
 	"strconv"
 	"time"
 )
@@ -84,6 +85,14 @@ func (v *Vault) prepareGallery(ctx context.Context) (bool, error) {
 				return ErrCatalog
 			}
 			data, err := v.original(ctx, object{r[0], r[1], r[2], n})
+			if errors.Is(err, ErrObject) {
+				// One damaged legacy object must not prevent browsing other photos.
+				// Never cache a date or display image from unauthenticated bytes.
+				if err = v.db.exec("INSERT INTO photo_info VALUES(?,?,'','unavailable',1)", r[0], filepath.Base(r[4])); err != nil {
+					return err
+				}
+				continue
+			}
 			if err != nil {
 				return err
 			}

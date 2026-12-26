@@ -55,6 +55,13 @@ func (db catalog) initGallery() error {
 	if err := db.exec("CREATE TABLE IF NOT EXISTS photo_info(object TEXT PRIMARY KEY REFERENCES objects(id) ON DELETE CASCADE, name TEXT NOT NULL, day TEXT NOT NULL, provenance TEXT NOT NULL, orientation INTEGER NOT NULL)"); err != nil {
 		return err
 	}
+	// Recheck incomplete entries after a repair or restore.
+	if err := db.exec("DELETE FROM photo_info WHERE provenance='unavailable'"); err != nil {
+		return err
+	}
+	if err := db.exec("CREATE INDEX IF NOT EXISTS gallery_sources ON sources(object,relative)"); err != nil {
+		return err
+	}
 	return db.exec("CREATE INDEX IF NOT EXISTS gallery_order ON photo_info(day DESC,name COLLATE NOCASE,object)")
 }
 
