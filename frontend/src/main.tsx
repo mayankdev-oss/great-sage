@@ -1,3 +1,5 @@
+import { Gallery } from "./Gallery";
+import { queue, type PhotoBridge } from "./photos";
 import { Archive, type ArchiveKind, type Snapshot } from "./Archive";
 import { visibleError } from "./errors";
 import { useEffect, useRef, useState } from "react";
@@ -29,7 +31,7 @@ type Report = {
   Skipped: number;
   Failed: number;
 };
-interface Bridge {
+interface Bridge extends PhotoBridge {
   Choose(): Promise<string>;
   Backup(code: string): Promise<Snapshot>;
   Restore(code: string): Promise<Snapshot>;
@@ -70,6 +72,7 @@ function App() {
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [tools, setTools] = useState(false);
   const [session, setSession] = useState("");
   const [count, setCount] = useState<string>();
   const [confirm, setConfirm] = useState(false);
@@ -89,6 +92,7 @@ function App() {
     setCode("");
     setError("");
     setBusy("");
+    setTools(false);
     setSession("");
     setCount(undefined);
     setConfirm(false);
@@ -167,13 +171,20 @@ function App() {
     );
   }
   function transfer(exporting: boolean) {
+    setTools(true);
+    const gen = generation.current;
     setConfirm(false);
     setReport(undefined);
     void run(
       exporting ? "Exporting originals…" : "Verifying photos…",
-      () => api().Transfer(exporting),
+      () =>
+        queue.run(() => {
+          if (gen !== generation.current) throw new Error("cancelled");
+          return api().Transfer(exporting);
+        }, new AbortController().signal),
       (r) => {
         setCount(r.Photos);
+        if (!exporting && r.Photos !== "0") setTools(false);
         setReport({ data: r.Report, exported: exporting });
       },
     );
@@ -181,6 +192,31 @@ function App() {
   const unlocked = count !== undefined && session !== "";
   const creating = mode === "create";
   const unlock = mode === "unlock";
+  if (unlocked && !tools && count !== "0") {
+    const r = report?.data;
+    return (
+      <Gallery
+        session={session}
+        folder={folder}
+        lock={lock}
+        manage={() => {
+          setTools(true);
+          setReport(undefined);
+        }}
+        importFolder={() => transfer(false)}
+        summary={
+          r && !report.exported
+            ? [
+                r.Verified + " verified",
+                r.Duplicates + " duplicates",
+                r.Skipped + " skipped",
+                r.Failed + " failed",
+              ].join(" · ")
+            : ""
+        }
+      />
+    );
+  }
   const ready = folder && pass && (unlock || (code && (!creating || shown)));
   return (
     <main>
@@ -400,6 +436,19 @@ function App() {
                 Import creates encrypted copies. Your originals stay visible in
                 their source folders.
               </p>
+              {count !== "0" && !confirm && !busy && (
+                <button
+                  className="link back"
+                  onClick={() => {
+                    setTools(false);
+                    setError("");
+                    setReport(undefined);
+                  }}
+                >
+                  <Images />
+                  Browse photos
+                </button>
+              )}
               {confirm ? (
                 <div className="confirm">
                   <strong>Export all originals?</strong>

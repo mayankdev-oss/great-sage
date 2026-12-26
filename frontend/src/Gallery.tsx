@@ -1,0 +1,314 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  FolderCog,
+  Images,
+  Import,
+  LockKeyhole,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import {
+  allDates,
+  describeDay,
+  queue,
+  type DateFilter,
+  type PhotoPage,
+} from "./photos";
+import { PhotoImage } from "./PhotoImage";
+import { visibleError } from "./errors";
+import "./gallery.css";
+
+type Props = {
+  session: string;
+  folder: string;
+  lock: () => void;
+  manage: () => void;
+  importFolder: () => void;
+  summary: string;
+};
+const empty: PhotoPage = { Items: [], Next: "", Total: 0, Preparing: false };
+
+function DateControls({
+  filter,
+  apply,
+}: {
+  filter: DateFilter;
+  apply: (f: DateFilter) => void;
+}) {
+  const [draft, setDraft] = useState(filter);
+  const invalid = !!draft.From && !!draft.To && draft.From > draft.To;
+  return (
+    <form
+      className="filters"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!invalid) apply(draft);
+      }}
+    >
+      <label>
+        From
+        <input
+          type="date"
+          value={draft.From}
+          onChange={(e) => setDraft({ ...draft, From: e.target.value })}
+        />
+      </label>
+      <label>
+        Through
+        <input
+          type="date"
+          value={draft.To}
+          onChange={(e) => setDraft({ ...draft, To: e.target.value })}
+        />
+      </label>
+      <label className="include">
+        <input
+          type="checkbox"
+          checked={draft.IncludeUndated}
+          onChange={(e) =>
+            setDraft({ ...draft, IncludeUndated: e.target.checked })
+          }
+        />
+        Include undated
+      </label>
+      <button className="gallery-btn solid" disabled={invalid}>
+        Apply
+      </button>
+      <button type="button" className="link" onClick={() => apply(allDates)}>
+        Reset
+      </button>
+      {invalid && (
+        <span role="alert">
+          The end date must be on or after the start date.
+        </span>
+      )}
+    </form>
+  );
+}
+
+export function Gallery({
+  session,
+  folder,
+  lock,
+  manage,
+  importFolder,
+  summary,
+}: Props) {
+  const [filter, setFilter] = useState(allDates);
+  const [editing, setEditing] = useState(false);
+  const [history, setHistory] = useState([""]);
+  const [page, setPage] = useState(empty);
+  const [busy, setBusy] = useState("Loading photos…");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState(summary);
+  const grid = useRef<HTMLDivElement>(null);
+  const [retry, setRetry] = useState(0);
+  const after = history[history.length - 1];
+  const filtered = !!filter.From || !!filter.To || !filter.IncludeUndated;
+  const range = [
+    filter.From ? describeDay(filter.From) : "Earliest",
+    filter.To ? describeDay(filter.To) : "Latest",
+  ].join(" – ");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function load() {
+      setPage(empty);
+      setError("");
+      setBusy("Loading photos…");
+      try {
+        while (!signal.aborted) {
+          const result = await queue.run(
+            () => window.go.main.App.ListPhotos(session, filter, after),
+            signal,
+            true,
+          );
+          if (signal.aborted) return;
+          if (result.Preparing) {
+            setBusy("Reading capture dates from older photos…");
+            continue;
+          }
+          setPage(result);
+          setBusy("");
+          grid.current?.scrollTo(0, 0);
+          break;
+        }
+      } catch (e) {
+        if (!signal.aborted) {
+          setBusy("");
+          setError(visibleError(e) || "Unable to read photos");
+        }
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [session, filter, after, retry]);
+
+  function apply(f: DateFilter) {
+    setEditing(false);
+    setHistory([""]);
+    setFilter(f);
+  }
+  const next = () => setHistory([...history, page.Next]);
+  const previous = () => setHistory(history.slice(0, -1));
+  return (
+    <div className="gallery">
+      <div className="gallery-top">
+        <div className="gallery-brand">
+          <Images />
+          Family Vault
+        </div>
+        <span className="folder-label" title={folder}>
+          {folder}
+        </span>
+        <button onClick={manage}>
+          <FolderCog />
+          Vault tools
+        </button>
+        <button className="lock" onClick={lock}>
+          <LockKeyhole />
+          Lock vault
+        </button>
+      </div>
+      <div className="browse" ref={grid}>
+        <div className="gallery-heading">
+          <h1>Photos</h1>
+          {!busy && !error && (
+            <span className="photo-count">{page.Total.toLocaleString()}</span>
+          )}
+          <button className="gallery-btn solid" onClick={importFolder}>
+            <Import />
+            Import folder
+          </button>
+        </div>
+        <div className="filter-line">
+          <button
+            className={!filter.UndatedOnly ? "active" : ""}
+            aria-pressed={!filter.UndatedOnly}
+            onClick={() => apply({ ...filter, UndatedOnly: false })}
+          >
+            Library
+          </button>
+          <button
+            className={filter.UndatedOnly ? "active" : ""}
+            aria-pressed={filter.UndatedOnly}
+            onClick={() => apply({ ...filter, UndatedOnly: true })}
+          >
+            Undated
+          </button>
+          {!filter.UndatedOnly && (
+            <button
+              className="date-button"
+              aria-expanded={editing}
+              onClick={() => setEditing(!editing)}
+            >
+              <CalendarDays />
+              {filtered
+                ? filter.From || filter.To
+                  ? range
+                  : "Dated only"
+                : "Capture dates"}
+              <SlidersHorizontal />
+            </button>
+          )}
+        </div>
+        {editing && <DateControls filter={filter} apply={apply} />}
+        {message && (
+          <div role="status" className="gallery-note">
+            {message}
+            <button
+              aria-label="Dismiss import summary"
+              onClick={() => setMessage("")}
+            >
+              <X />
+            </button>
+          </div>
+        )}
+        {busy ? (
+          <div className="gallery-empty" role="status">
+            {busy}
+          </div>
+        ) : error ? (
+          <div className="gallery-empty" role="alert">
+            {error}
+            <button className="link" onClick={() => setRetry(retry + 1)}>
+              Try again
+            </button>
+          </div>
+        ) : page.Total === 0 ? (
+          <div className="gallery-empty">
+            <Images />
+            <h2>
+              {filter.UndatedOnly
+                ? "No undated photos"
+                : filtered
+                  ? "No photos in this range"
+                  : "Your library is empty"}
+            </h2>
+            {filter.UndatedOnly || filtered ? (
+              <button className="link" onClick={() => apply(allDates)}>
+                Show all photos
+              </button>
+            ) : (
+              <button className="link" onClick={importFolder}>
+                Import a folder
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            {([false, true] as const).map((undated) => {
+              const items = page.Items.filter((p) => !p.Day === undated);
+              if (!items.length) return null;
+              return (
+                <div key={String(undated)} className="photo-group">
+                  {undated && !filter.UndatedOnly && <h2>Undated</h2>}
+                  <div className="photo-grid">
+                    {items.map((photo) => (
+                      <div key={photo.ID} className="tile">
+                        <PhotoImage session={session} photo={photo} />
+                        <span className="tile-name" title={photo.Name}>
+                          {photo.Name}
+                        </span>
+                        {photo.Day && (
+                          <span className="tile-day">
+                            {describeDay(photo.Day)}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            {(after || page.Next) && (
+              <div className="pager">
+                <button
+                  className="gallery-btn"
+                  disabled={!after}
+                  onClick={previous}
+                >
+                  <ArrowLeft />
+                  Previous
+                </button>
+                <span>Page {history.length}</span>
+                <button
+                  className="gallery-btn"
+                  disabled={!page.Next}
+                  onClick={next}
+                >
+                  Next
+                  <ArrowRight />
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
