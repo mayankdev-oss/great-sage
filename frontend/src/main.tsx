@@ -1,3 +1,4 @@
+import { Archive, type ArchiveKind, type Snapshot } from "./Archive";
 import { visibleError } from "./errors";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -14,6 +15,8 @@ import {
   Images,
   Import,
   Download,
+  HardDrive,
+  RotateCcw,
   X,
 } from "lucide-react";
 import { Landscape } from "./Landscape";
@@ -28,6 +31,8 @@ type Report = {
 };
 interface Bridge {
   Choose(): Promise<string>;
+  Backup(code: string): Promise<Snapshot>;
+  Restore(code: string): Promise<Snapshot>;
   ShowRecovery(): Promise<void>;
   Open(mode: Mode, password: string, code: string): Promise<string>;
   Transfer(exporting: boolean): Promise<{ Photos: string; Report: Report }>;
@@ -64,9 +69,13 @@ function App() {
   const [count, setCount] = useState<string>();
   const [confirm, setConfirm] = useState(false);
   const [report, setReport] = useState<{ data: Report; exported: boolean }>();
+  const [archive, setArchive] = useState<ArchiveKind>();
+  const [notice, setNotice] = useState("");
   const generation = useRef(0);
   function reset(next: Mode) {
     generation.current++;
+    setArchive(undefined);
+    setNotice("");
     setFolder("");
     setMode(next);
     setShown(false);
@@ -110,6 +119,7 @@ function App() {
     apply: (result: T) => void,
   ) {
     const gen = generation.current;
+    setNotice("");
     setBusy(label);
     setError("");
     try {
@@ -120,6 +130,35 @@ function App() {
     } finally {
       if (gen === generation.current) setBusy("");
     }
+  }
+  function openArchive(kind?: ArchiveKind) {
+    setNotice("");
+    setError("");
+    setCode("");
+    setPass("");
+    setVisible(false);
+    setReport(undefined);
+    setArchive(kind);
+  }
+  function submitArchive(secret: string) {
+    const restoring = archive === "restore";
+    void run(
+      restoring ? "Restoring and verifying�" : "Copying and verifying�",
+      () => (restoring ? api().Restore(secret) : api().Backup(secret)),
+      (result) => {
+        setArchive(undefined);
+        if (restoring) setFolder(result.Folder);
+        const photos =
+          result.Photos + " " + (result.Photos === 1 ? "photo" : "photos");
+        setNotice(
+          restoring
+            ? "Restored and verified " +
+                photos +
+                ". Unlock with the original passphrase."
+            : "Verified " + photos + " in " + result.Folder + ".",
+        );
+      },
+    );
   }
   function transfer(exporting: boolean) {
     setConfirm(false);
@@ -173,7 +212,15 @@ function App() {
           )}
         </header>
         <div className="panel">
-          {!unlocked ? (
+          {archive ? (
+            <Archive
+              kind={archive}
+              busy={busy}
+              cancel={() => openArchive()}
+              lock={lock}
+              submit={submitArchive}
+            />
+          ) : !unlocked ? (
             <>
               <h1>{titles[mode]}</h1>
               <p>
@@ -294,24 +341,35 @@ function App() {
                 </fieldset>
               </form>
               {unlock ? (
-                <div className="alternatives">
+                <>
+                  {" "}
+                  <div className="alternatives">
+                    <button
+                      disabled={!!busy}
+                      className="link"
+                      onClick={() => reset("recover")}
+                    >
+                      <KeyRound />
+                      Use recovery key
+                    </button>
+                    <button
+                      disabled={!!busy}
+                      className="link"
+                      onClick={() => reset("create")}
+                    >
+                      <FolderPlus />
+                      Create a vault
+                    </button>
+                  </div>
                   <button
                     disabled={!!busy}
-                    className="link"
-                    onClick={() => reset("recover")}
+                    className="link back"
+                    onClick={() => openArchive("restore")}
                   >
-                    <KeyRound />
-                    Use recovery key
+                    <RotateCcw />
+                    Restore from backup
                   </button>
-                  <button
-                    disabled={!!busy}
-                    className="link"
-                    onClick={() => reset("create")}
-                  >
-                    <FolderPlus />
-                    Create a vault
-                  </button>
-                </div>
+                </>
               ) : (
                 <button
                   className="link back"
@@ -364,6 +422,14 @@ function App() {
                   </button>
                   <button
                     className="secondary"
+                    disabled={!!busy}
+                    onClick={() => openArchive("backup")}
+                  >
+                    <HardDrive />
+                    Back up vault
+                  </button>
+                  <button
+                    className="secondary"
                     disabled={!!busy || count === "0"}
                     onClick={() => setConfirm(true)}
                   >
@@ -393,6 +459,11 @@ function App() {
                 five idle minutes.
               </p>
             </>
+          )}
+          {notice && (
+            <p role="status" className="report">
+              {notice}
+            </p>
           )}
           {error && <p role="alert">{error}</p>}
         </div>

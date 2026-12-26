@@ -67,3 +67,19 @@ func TestLockDuringPicker(t *testing.T) {
 		t.Fatal("late result accepted")
 	}
 }
+
+func TestArchiveGuards(t *testing.T) {
+	a := App{ctx: context.Background()}
+	if _, err := a.Backup("invalid"); err != vault.ErrLocked {
+		t.Fatal("backup without a session")
+	}
+	a.session = &vault.Vault{}
+	if _, err := a.Restore("invalid"); err != errBusy {
+		t.Fatal("restored over active session")
+	}
+	for _, err := range []error{vault.ErrDisk, vault.ErrReceipt, vault.ErrSnapshot} {
+		if publicError(err) != err {
+			t.Fatal("unexpected error translation")
+		}
+	}
+}

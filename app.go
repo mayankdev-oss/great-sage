@@ -169,7 +169,8 @@ func (a *App) ShowRecovery() error {
 }
 
 func publicError(err error) error {
-	for _, known := range []error{vault.ErrNative, vault.ErrCatalog, vault.ErrCredential, vault.ErrShort, vault.ErrConfirm, vault.ErrObject, vault.ErrLocked, vault.ErrFolder, vault.ErrBusy, vault.ErrEmpty, vault.ErrSpace, vault.ErrCollision} {
+	for _, known := range []error{vault.ErrNative, vault.ErrCatalog, vault.ErrCredential, vault.ErrShort, vault.ErrConfirm, vault.ErrObject, vault.ErrLocked, vault.ErrFolder, vault.ErrBusy, vault.ErrEmpty, vault.ErrSpace, vault.ErrCollision,
+		vault.ErrDisk, vault.ErrReceipt, vault.ErrSnapshot} {
 		if errors.Is(err, known) {
 			return known
 		}
