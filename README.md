@@ -10,7 +10,7 @@ Import photos into an encrypted library, find a familiar face, and choose exactl
 
 <sub><a href="https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.0">v0.1.0 preview</a> &middot; 345 MB &middot; <a href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.sha256">SHA-256</a> &middot; <a href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.json">Release manifest</a></sub>
 
-[Get started](#get-started) · [Screenshots](#screenshots) · [User guide](docs/guide.md) · [Build and test](docs/development.md)
+[Website](https://mayankdev-oss.github.io/great-sage/) · [Get started](#get-started) · [Screenshots](#screenshots) · [User guide](docs/guide.md) · [Build and test](docs/development.md)
 
 </div>
 
