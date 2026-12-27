@@ -71,12 +71,8 @@ button,
   gap: 12px;
 }
 .mark {
-  border: 1px solid #ffffff6b;
-  border-radius: 12px;
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
+  width: 46px;
+  height: 46px;
 }
 .caption {
   top: 21%;

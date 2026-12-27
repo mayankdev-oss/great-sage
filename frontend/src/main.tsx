@@ -1,3 +1,4 @@
+import logo from "../../docs/assets/logo.svg";
 import { Family, type ShowBridge } from "./Family";
 import type { ReviewBridge } from "./Review";
 import { Gallery } from "./Gallery";
@@ -235,9 +236,7 @@ function App() {
       <aside>
         <Landscape />
         <div className="brand">
-          <span className="mark">
-            <Images size={24} />
-          </span>
+          <img className="mark" src={logo} alt="" />
           Family Vault
         </div>
         <div className="caption">

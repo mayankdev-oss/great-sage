@@ -1,3 +1,4 @@
+import logo from "../../docs/assets/logo.svg";
 import { Review, useReview } from "./Review";
 import { People } from "./People";
 import { Viewer } from "./Viewer";
@@ -201,7 +202,7 @@ export function Gallery({
     <div className="gallery">
       <div className="gallery-top">
         <div className="gallery-brand">
-          <Images />
+          <img src={logo} alt="" />
           Family Vault
         </div>
         <span className="folder-label" title={folder}>

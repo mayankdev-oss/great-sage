@@ -15,3 +15,5 @@ frontend/wailsjs/
 .idea/
 Thumbs.db
 /build/offline/
+
+/familyvault_windows_amd64.syso

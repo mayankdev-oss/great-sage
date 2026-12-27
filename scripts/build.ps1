@@ -14,6 +14,9 @@ try {
         if ($LASTEXITCODE) { throw 'Frontend build failed' }
     } finally { Pop-Location }
     $env:CGO_ENABLED = '1'
+    # Wails loads the window icon from resource ID 3.
+    windres --input packaging/FamilyVault.rc --include-dir packaging --output-format=coff --target=pe-x86-64 --output familyvault_windows_amd64.syso
+    if ($LASTEXITCODE) { throw 'Windows icon compilation failed' }
     go test ./...
     if ($LASTEXITCODE) { throw 'Tests failed' }
     go build -trimpath -tags desktop,production -ldflags '-s -w -H windowsgui' -o bin/FamilyVault.exe .
