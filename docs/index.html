@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Family Vault — Offline photo vault for Windows</title>
+    <meta
+      name="description"
+      content="Keep family photos in an encrypted library on your PC. Browse by date, search for faces offline and share a handpicked slideshow on Windows 11."
+    />
+    <meta name="theme-color" content="#153f36" />
+    <meta
+      property="og:title"
+      content="Family Vault — Family photos, kept private"
+    />
+    <meta
+      property="og:image"
+      content="https://mayankdev-oss.github.io/great-sage/screenshots/gallery.jpg"
+    />
+    <link rel="icon" href="assets/logo.svg" />
+    <link rel="stylesheet" href="site.css" />
+    <script src="tour.js" defer></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 19 19 5M6 5h13v13" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24">
+        <path d="M4 12h16m-7-7 7 7-7 7" />
+      </symbol>
+    </svg>
+    <header class="wrap">
+      <a class="brand" href="./"
+        ><img src="assets/logo.svg" width="41" height="41" alt="" />Family
+        Vault</a
+      >
+      <nav aria-label="Main">
+        <a href="#features">Features</a><a href="#tour">Screenshots</a
+        ><a href="#faq">FAQ</a>
+      </nav>
+      <a class="github" href="https://github.com/mayankdev-oss/great-sage"
+        >GitHub <svg aria-hidden="true"><use href="#arrow" /></svg
+      ></a>
+    </header>
+    <main>
+      <section class="hero wrap">
+        <div class="intro">
+          <h1>Family photos,<br /><em>kept private.</em></h1>
+          <p>
+            Keep your photos in an encrypted library on your PC. Find familiar
+            faces offline and choose which memories to share on the big screen.
+          </p>
+          <a
+            class="cta"
+            href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.exe"
+            ><svg aria-hidden="true"><use href="#download" /></svg>Download for
+            Windows</a
+          >
+          <div class="version">
+            Windows 11 x64 <span>·</span> 345 MB <span>·</span>
+            <a
+              href="https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.0"
+              >v0.1.0 preview</a
+            >
+          </div>
+        </div>
+        <a
+          class="stack"
+          href="#tour"
+          aria-label="Explore Family Vault screenshots"
+        >
+          <img class="print landscape" src="assets/ridges.jpg" alt="" />
+          <img class="print boat" src="assets/lake.jpg" alt="" />
+          <img
+            class="gallery"
+            src="screenshots/gallery.jpg"
+            width="1200"
+            height="770"
+            alt="Family Vault gallery with ten photos from a summer trip"
+          />
+        </a>
+      </section>
+      <section id="features" aria-label="Features">
+        <div class="wrap features">
+          <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="4" y="10" width="16" height="12" rx="3" />
+              <path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2" />
+            </svg>
+            <h2>Encrypted on your PC</h2>
+            <p>
+              Unlock your library with a passphrase. Keep a recovery key and
+              back up to a separate drive.
+            </p>
+          </article>
+          <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M9 9v2m6-2v2m-6 4q3 3 6 0"
+              />
+            </svg>
+            <h2>Offline face search</h2>
+            <p>
+              Opt in to search by face. Pick a reference photo, then narrow
+              likely matches by date.
+            </p>
+          </article>
+          <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <rect x="2" y="3" width="20" height="15" rx="3" />
+              <path d="m10 7 5 3.5-5 3.5zM8 21h8m-4-3v3" />
+            </svg>
+            <h2>Handpicked slideshows</h2>
+            <p>
+              Review every photo, set the order and confirm the screen. The
+              vault locks when the show ends.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="wrap tour" id="tour" aria-label="Screenshot tour">
+        <h2>Inside Family Vault</h2>
+        <div class="choices" aria-label="Choose a screenshot">
+          <a href="screenshots/gallery.jpg" aria-current="true">Gallery</a>
+          <a href="screenshots/viewer.jpg">Photo viewer</a>
+          <a href="screenshots/review.jpg">Slideshow</a>
+          <a href="screenshots/unlock.jpg">Unlock</a>
+          <a href="screenshots/restore.jpg">Restore</a>
+        </div>
+        <div class="stage">
+          <button aria-label="Previous screenshot" hidden>
+            <svg aria-hidden="true"><use href="#next" /></svg>
+          </button>
+          <a
+            class="preview"
+            href="screenshots/gallery.jpg"
+            target="_blank"
+            rel="noopener"
+            aria-label="Open full-size screenshot in a new tab"
+            ><img
+              src="screenshots/gallery.jpg"
+              alt="Browse the library by capture date"
+              width="1200"
+              height="770"
+          /></a>
+          <button aria-label="Next screenshot" hidden>
+            <svg aria-hidden="true"><use href="#next" /></svg>
+          </button>
+        </div>
+        <p aria-live="polite" id="caption">
+          Browse by capture date or see photos with missing dates together.
+        </p>
+      </section>
+      <section class="wrap faq" id="faq">
+        <h2>Common questions</h2>
+        <div>
+          <details>
+            <summary>What do I need to install it?</summary>
+            <p>
+              A Windows 11 x64 PC and the 345 MB installer. Copy the file to the
+              destination PC and run it. The installer includes the face models,
+              native libraries and Microsoft’s standalone WebView2 installer.
+              First-time setup on an offline PC without WebView2 still needs
+              testing.
+            </p>
+          </details>
+          <details>
+            <summary>Where do my photos go?</summary>
+            <p>
+              Choose a local NTFS folder outside synced storage. Family Vault
+              copies JPEG and PNG files into the encrypted vault. The originals
+              stay in their source folders. You can export readable copies
+              through Vault tools.
+            </p>
+          </details>
+          <details>
+            <summary>How does face search work?</summary>
+            <p>
+              Indexing starts off. If enabled, YuNet and SFace process faces in
+              all vault photos on your PC. Review matches yourself, especially
+              for relatives. Turning indexing off removes the active index.
+              Older encrypted backups may still contain face data.
+            </p>
+          </details>
+          <details>
+            <summary>What if I forget my passphrase?</summary>
+            <p>
+              Choose Use recovery key on the lock screen to set a new
+              passphrase. Store the key separately from your PC. If you lose
+              both credentials, you lose access to the vault.
+              <a
+                href="https://github.com/mayankdev-oss/great-sage/blob/main/docs/guide.md"
+                >Read the recovery guide</a
+              >.
+            </p>
+          </details>
+          <details>
+            <summary>Why might Windows show a publisher warning?</summary>
+            <p>
+              This preview uses a development signing certificate. Windows may
+              show an unverified publisher. You can compare the installer’s
+              SHA-256 checksum with the one on the
+              <a
+                href="https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.0"
+                >GitHub release</a
+              >.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="closing">
+        <h2>Try Family Vault</h2>
+        <p>
+          This preview uses a development certificate. Test with disposable
+          copies and keep independent originals.
+        </p>
+        <a
+          class="cta"
+          href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.exe"
+          ><svg aria-hidden="true"><use href="#download" /></svg>Download for
+          Windows</a
+        >
+        <div class="version">
+          <a
+            href="https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.0"
+            >Release notes</a
+          >
+          <span>·</span>
+          <a
+            href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.sha256"
+            >SHA-256 checksum</a
+          >
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="brand" href="./"
+        ><img src="assets/logo.svg" width="32" height="32" alt="" />Family
+        Vault</a
+      ><a
+        href="https://github.com/mayankdev-oss/great-sage/blob/main/docs/guide.md"
+        >User guide</a
+      ><a href="https://github.com/mayankdev-oss/great-sage/issues"
+        >Report an issue</a
+      ><a href="https://unsplash.com/">Demo photos by Unsplash</a>
+    </footer>
+  </body>
+</html>
