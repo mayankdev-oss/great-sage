@@ -60,6 +60,15 @@ Provisioning downloads the pinned OpenCV Zoo YuNet and SFace models, Windows x64
 
 The provisional cosine cutoff is 0.363, based on the [OpenCV example](https://docs.opencv.org/4.x/d0/dd4/tutorial_dnn_face.html). We have no household accuracy measurements. Expect missed and incorrect matches, especially across ages and between relatives. Review results manually. Faces cannot unlock the vault or authorize actions.
 
+## Family slideshow
+
+1. Review privately before mirroring or sharing a screen. Open a full photo from the gallery, a date range or a person search. Choose **Add to slideshow** for each photo you approve. Nothing is preselected. Selecting **In slideshow** again removes that photo.
+2. Return to the gallery and choose **Slideshow**. Preview the sequence with the arrows or select a row. The initial order is oldest capture day first, then undated photos, with ties sorted by file name and object ID. Use **Earlier**, **Later**, **Remove**, **Capture order** or **Clear all**. Additions after manual ordering go to the end. The list lasts only until lock or exit.
+3. Choose **Time per photo** (2 to 30 seconds, default 5). **Set up playback** closes the private gallery. Move the confirmation window to the intended display and use **Refresh display** if you moved it. Check the physical screens and any mirroring. Choose **Play on this screen** or **Cancel and lock**.
+4. The show fills the current display and fits each entire frame without cropping. Move the pointer to reveal controls. **Space** pauses or resumes, **Left** and **Right** change slides, and **Escape** or **End and lock** ends the show. Moving past the last frame locks the vault. The show runs once, for at most 30 minutes including pauses. A pause restores the five-minute idle timeout.
+
+The Go session blocks library, search, export and review commands while playing. It supplies one approved display image at a time without private captions or face overlays. The app locks on playback errors or detected display changes. Windows display checks are periodic, so a change can take time to detect. Family Vault cannot suppress other apps, system notifications, screenshots or external mirroring. Test with disposable photos first.
+
 ## Snapshot format and failure handling
 
 The writer holds an exclusive handle while the catalog is checkpointed and closed. Each generation copies the wrapped header as `wrapped.fv`, the SQLCipher catalog and immutable encrypted objects. Using the recovery key, the verifier authenticates the copied header, opens the copy read-only, checks database integrity and decrypts every object into a hash sink. It compares plaintext byte counts and digests with the catalog and the source inventory.
@@ -79,7 +88,9 @@ npm --prefix frontend test
 ./scripts/test-gallery.ps1
 ```
 
-The gallery script uses the built frontend and launches a hidden WebView2 test with a temporary encrypted vault. It checks the native session, an undated query, thumbnail and full-resolution image decoding, and denial of reads after lock.
+The gallery script uses the built frontend and launches a hidden WebView2 test with a temporary encrypted vault. It checks the native session, an undated query, thumbnail and full-resolution image decoding, and denial of reads after lock. It also verifies full-photo approval, rejection of outdated confirmations, real Windows topology queries, playback isolation, stepping and lock on completion. The hidden test simulates fullscreen geometry so it can run without taking over the desktop.
+
+For optional UI regression tests, install Python Playwright and Microsoft Edge and run `python scripts/test-playback.py` after building. Headless Edge loads local assets and a simulated desktop bridge with synthetic photos. It exercises approval, ordering, timing, pausing, automatic completion, Escape, decode failure and display URL cleanup.
 
 To check the real models after provisioning and building, use Python with OpenCV, NumPy and scikit-image installed. The optional tests use a public sample image supplied by scikit-image, a dimmed variant and a mirrored pair. They compare detection and embedding outputs against OpenCV, exercise encrypted indexing and restore, and run a search through the Windows bridge. They do not measure accuracy across different people.
 
@@ -110,5 +121,5 @@ To exercise physical disk checks, set `FV_BATCH_BACKUP_ROOT` to an existing dedi
 
 - Rehearse a real drive disconnect, disk-full recovery, crash boundaries, Windows session changes and a restore on a fresh PC. Verify WebView and OS privacy behavior before using personal data.
 - Add import preview, job progress and an explicit long-job lock mode. Profile browsing performance with a large real-world vault.
-- Calibrate face search on consented, held-out household examples and profile larger indexes. Add reviewed family playback.
+- Calibrate face search on consented, held-out household examples and profile larger indexes. Rehearse fullscreen playback on physical secondary displays, including unplugging a mirrored display during a slide.
 - Review native dependencies, licenses, privacy and installer packaging before distribution.
