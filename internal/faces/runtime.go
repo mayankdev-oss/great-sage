@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/mayankdev-oss/great-sage/internal/wincrt"
 	ort "github.com/yalue/onnxruntime_go"
 )
 
@@ -69,7 +70,7 @@ func Open() (*Engine, error) {
 
 // dir is an installation or test directory, never an input from WebView.
 func OpenDirectory(dir string) (*Engine, error) {
-	if !filepath.IsAbs(dir) {
+	if !filepath.IsAbs(dir) || !wincrt.Inference() {
 		return nil, ErrUnavailable
 	}
 	var files [3][]byte

@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/ebitengine/purego"
+	"github.com/mayankdev-oss/great-sage/internal/wincrt"
 	"golang.org/x/sys/windows"
 )
 
@@ -30,7 +31,7 @@ func Initialize() error {
 func initialize(dir string) error {
 	loadOnce.Do(func() {
 		loadErr = ErrNative
-		if !loadDLL(dir, "libsodium.dll", "96d67b19ce1d28857feff5b58f59b817ffdca723d95d7338b39b765510e06de6", sodiumSymbols) || sodiumInit() < 0 {
+		if !wincrt.Storage() || !loadDLL(dir, "libsodium.dll", "96d67b19ce1d28857feff5b58f59b817ffdca723d95d7338b39b765510e06de6", sodiumSymbols) || sodiumInit() < 0 {
 			return
 		}
 		if !loadDLL(dir, "e_sqlcipher.dll", "895c0f5203352446f159d7780021b69b280dec6347c434c7a643ad6b7d0d883b", sqlSymbols) {
