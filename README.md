@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/assets/logo.svg" width="96" height="96" alt="" />
+
 # Family Vault
 
 **An offline photo vault for Windows 11 x64**
