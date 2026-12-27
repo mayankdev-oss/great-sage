@@ -13,9 +13,10 @@ var errReview = errors.New("open the full photo before adding it to the slidesho
 
 // Session-only. No draft, approvals or ordering data goes into the vault.
 type reviewList struct {
-	photos []vault.Photo
-	full   string
-	custom bool
+	ticket, layout string
+	photos         []vault.Photo
+	full           string
+	custom         bool
 }
 
 func (r *reviewList) chronological() {
@@ -35,6 +36,9 @@ func (r *reviewList) chronological() {
 
 func (r *reviewList) edit(v *vault.Vault, action, id string) error {
 	index := slices.IndexFunc(r.photos, func(p vault.Photo) bool { return p.ID == id })
+	if action != "list" {
+		r.ticket = ""
+	}
 	switch action {
 	case "list":
 	case "add":

@@ -18,6 +18,9 @@ var errCancel = errors.New("cancelled")
 // ops protects the session. mu protects cancellation, including while a
 // native picker or a large file is open. Never wait for ops holding mu.
 type App struct {
+	play         *playback
+	screen       func(context.Context) (screenState, error)
+	notifyLocked func()
 	ctx          context.Context
 	ops, mu      sync.Mutex
 	last         time.Time
@@ -34,10 +37,19 @@ func (a *App) begin() (context.Context, func(), error) {
 }
 
 func (a *App) reserve(active bool) (context.Context, func(), error) {
+	return a.reserveMode(active, false)
+}
+
+func (a *App) reserveMode(active, playing bool) (context.Context, func(), error) {
 	if !a.ops.TryLock() {
 		return nil, nil, errBusy
 	}
 	a.mu.Lock()
+	if (a.play != nil) != playing {
+		a.mu.Unlock()
+		a.ops.Unlock()
+		return nil, nil, vault.ErrLocked
+	}
 	if a.cancel != nil || a.locking != 0 {
 		a.mu.Unlock()
 		a.ops.Unlock()
@@ -66,16 +78,22 @@ func (a *App) Activity() {
 
 func (a *App) Lock() { a.lock(true) }
 
-func (a *App) lock(notify bool) {
+func (a *App) lock(notify bool) { a.lockShow(notify, nil) }
+
+func (a *App) lockShow(notify bool, expected *playback) {
 	a.mu.Lock()
+	if expected != nil && expected != a.play {
+		a.mu.Unlock()
+		return
+	}
 	a.locking++
 	if a.cancel != nil {
 		a.cancel()
 	}
 	a.last = time.Now()
 	a.mu.Unlock()
-	if notify {
-		runtime.EventsEmit(a.ctx, "locked")
+	if notify && a.notifyLocked != nil {
+		a.notifyLocked()
 	}
 	a.ops.Lock()
 	defer a.ops.Unlock()
@@ -87,12 +105,18 @@ func (a *App) lock(notify bool) {
 	a.generation = ""
 	a.folder, a.code = "", ""
 	a.mu.Lock()
+	if a.play != nil {
+		close(a.play.stop)
+		a.play = nil
+	}
 	a.locking--
 	a.mu.Unlock()
 }
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	a.screen = playbackScreen
+	a.notifyLocked = func() { runtime.EventsEmit(a.ctx, "locked") }
 	a.Activity()
 	go func() {
 		ticker := time.NewTicker(time.Second)
@@ -104,7 +128,7 @@ func (a *App) startup(ctx context.Context) {
 				return
 			case <-ticker.C:
 				a.mu.Lock()
-				idle := time.Since(a.last) >= 5*time.Minute
+				idle := a.expired(time.Now())
 				a.mu.Unlock()
 				available := desktopAvailable()
 				if idle || (!available && wasAvailable) {
