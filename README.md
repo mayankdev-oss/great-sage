@@ -8,9 +8,9 @@
 
 Import photos into an encrypted library, find a familiar face, and choose exactly which photos appear on the family screen.
 
-[![Download the Family Vault offline installer for Windows 11 x64](docs/download-windows.svg)](https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.exe)
+[![Download the Family Vault offline installer for Windows 11 x64](docs/download-windows.svg)](https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.1/FamilyVault-0.1.1-windows-x64-offline-test-signed.exe)
 
-<sub><a href="https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.0">v0.1.0 preview</a> &middot; 345 MB &middot; <a href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.sha256">SHA-256</a> &middot; <a href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.json">Release manifest</a></sub>
+<sub><a href="https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.1">v0.1.1 preview</a> &middot; 345 MB &middot; <a href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.1/FamilyVault-0.1.1-windows-x64-offline-test-signed.sha256">SHA-256</a> &middot; <a href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.1/FamilyVault-0.1.1-windows-x64-offline-test-signed.json">Release manifest</a></sub>
 
 [Website](https://mayankdev-oss.github.io/great-sage/) · [Get started](#get-started) · [Screenshots](#screenshots) · [User guide](docs/guide.md) · [Build and test](docs/development.md)
 
@@ -25,9 +25,9 @@ Import photos into an encrypted library, find a familiar face, and choose exactl
 
 ### Install on Windows 11 x64
 
-[Download the offline installer](https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.exe), run the EXE and open **Family Vault** from Start. You can copy the single installer to a disconnected PC. It includes the face models, native libraries and WebView2 installer.
+[Download the offline installer](https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.1/FamilyVault-0.1.1-windows-x64-offline-test-signed.exe), run the EXE and open **Family Vault** from Start. You can copy the single installer to a disconnected PC. It includes the face models, native libraries and WebView2 installer.
 
-This preview uses a development certificate. Windows may show an unverified publisher warning. [Check the download](https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.0) &middot; [Installation guide](docs/guide.md#install-offline-on-windows-11-x64)
+This preview uses a development certificate. Windows may show an unverified publisher warning. [Check the download](https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.1) &middot; [Installation guide](docs/guide.md#install-offline-on-windows-11-x64)
 
 ### Run from source
 

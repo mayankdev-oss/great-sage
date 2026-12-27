@@ -4,7 +4,7 @@
 
 ## Install offline on Windows 11 x64
 
-Download the [v0.1.0 Windows x64 installer](https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.exe). The optional companion `.sha256` file records its checksum. Check the SHA-256 against a trusted copy before running. The default setup and application are unsigned prototypes. Test builds use a temporary certificate that Windows treats as an unverified publisher.
+Download the [v0.1.1 Windows x64 installer](https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.1/FamilyVault-0.1.1-windows-x64-offline-test-signed.exe). The optional companion `.sha256` file records its checksum. Check the SHA-256 against a trusted copy before running. The default setup and application are unsigned prototypes. Test builds use a temporary certificate that Windows treats as an unverified publisher.
 
 1. Close Family Vault. If upgrading, keep your originals and backups, uninstall the previous version and check that the program folder is empty and removed. This prototype refuses to overwrite an existing directory or registration.
 2. Run setup from your normal Windows account. It installs under `%LOCALAPPDATA%\Programs\Family Vault`, creates a Start menu shortcut and registers the app in Windows Settings. Setup does not need the model download scripts or development tools on the target PC.

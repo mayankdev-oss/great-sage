@@ -4,9 +4,13 @@
 
 Run all commands from the repository root.
 
+## Branding assets
+
+The desktop interface, website and README share [logo.svg](assets/logo.svg). Windows uses [FamilyVault.ico](../packaging/FamilyVault.ico) at 16, 20, 24, 32, 40, 48, 64, 96, 128 and 256 pixels. When changing the SVG, refresh those sizes and the [164 × 314 setup artwork](../packaging/sidebar.bmp). Run the build script before packaging or launching a local build so Wails can load the updated icon from resource 3.
+
 ## Build and run the development version
 
-Use Windows x64, PowerShell, Go 1.26.3 with CGO, Node 24 and npm, WebView2, the Microsoft VC++ x64 runtime and a compatible C compiler. MSYS2 UCRT64 GCC 16.1 worked for the race tests.
+Use Windows x64, PowerShell, Go 1.26.3 with CGO, Node 24 and npm, WebView2, the Microsoft VC++ x64 runtime and a compatible C compiler with GNU windres on PATH. MSYS2 UCRT64 GCC 16.1 worked for the race tests.
 
 ```powershell
 ./scripts/build.ps1
