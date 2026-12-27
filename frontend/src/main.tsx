@@ -1,3 +1,4 @@
+import { Family, type ShowBridge } from "./Family";
 import type { ReviewBridge } from "./Review";
 import { Gallery } from "./Gallery";
 import { queue, type PhotoBridge } from "./photos";
@@ -32,7 +33,7 @@ type Report = {
   Skipped: number;
   Failed: number;
 };
-interface Bridge extends PhotoBridge, ReviewBridge {
+interface Bridge extends PhotoBridge, ReviewBridge, ShowBridge {
   Choose(): Promise<string>;
   Backup(code: string): Promise<Snapshot>;
   Restore(code: string): Promise<Snapshot>;
@@ -51,6 +52,7 @@ declare global {
     go: { main: { App: Bridge } };
     runtime: {
       WindowFullscreen(): void;
+      WindowIsFullscreen(): Promise<boolean>;
       WindowUnfullscreen(): void;
       EventsOn: (name: string, callback: () => void) => () => void;
     };
@@ -69,6 +71,7 @@ const actions = {
 };
 
 function App() {
+  const [seconds, play] = useState(0);
   const [mode, setMode] = useState<Mode>("unlock");
   const [folder, setFolder] = useState("");
   const [pass, setPass] = useState("");
@@ -87,6 +90,7 @@ function App() {
   const generation = useRef(0);
   function reset(next: Mode) {
     generation.current++;
+    play(0);
     setArchive(undefined);
     setNotice("");
     setFolder("");
@@ -197,10 +201,13 @@ function App() {
   const unlocked = count !== undefined && session !== "";
   const creating = mode === "create";
   const unlock = mode === "unlock";
+  if (unlocked && seconds)
+    return <Family session={session} seconds={seconds} lock={lock} />;
   if (unlocked && !tools && count !== "0") {
     const r = report?.data;
     return (
       <Gallery
+        play={play}
         session={session}
         folder={folder}
         lock={lock}

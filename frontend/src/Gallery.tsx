@@ -28,6 +28,7 @@ import { visibleError } from "./errors";
 import "./gallery.css";
 
 type Props = {
+  play: (seconds: number) => void;
   session: string;
   folder: string;
   lock: () => void;
@@ -96,6 +97,7 @@ function DateControls({
 }
 
 export function Gallery({
+  play,
   session,
   folder,
   lock,
@@ -421,6 +423,7 @@ export function Gallery({
       </div>
       {reviewing && (
         <Review
+          play={play}
           session={session}
           review={review}
           close={() => setReviewing(false)}

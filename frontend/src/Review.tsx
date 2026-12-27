@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  Monitor,
   ChevronDown,
   ChevronUp,
   ChevronLeft,
@@ -92,12 +93,14 @@ export function AddSlide({
 }
 
 type Props = {
+  play: (seconds: number) => void;
   session: string;
   review: ReviewState;
   close: () => void;
   lock: () => void;
 };
-export function Review({ session, review, close, lock }: Props) {
+export function Review({ session, review, close, lock, play }: Props) {
+  const [seconds, setSeconds] = useState(5);
   const dialog = useRef<HTMLDialogElement>(null);
   const current = useRef<HTMLButtonElement>(null);
   const { items, busy, error, edit } = review;
@@ -125,6 +128,7 @@ export function Review({ session, review, close, lock }: Props) {
         e.stopImmediatePropagation();
         close();
       }
+      if (e.target instanceof HTMLSelectElement) return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         move(e.key === "ArrowLeft" ? -1 : 1);
@@ -256,6 +260,31 @@ export function Review({ session, review, close, lock }: Props) {
                 Remove
               </button>
             </div>
+            <label className="timing">
+              Time per photo
+              <select
+                value={seconds}
+                onChange={(e) => setSeconds(Number(e.target.value))}
+              >
+                {Array.from({ length: 29 }, (_, i) => (
+                  <option key={i} value={i + 2}>
+                    {i + 2} seconds
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="gallery-btn solid setup"
+              disabled={busy || !items.length || !!error}
+              onClick={() => play(seconds)}
+            >
+              <Monitor />
+              Set up playback
+            </button>
+            <p className="hint">
+              The library will close before you confirm the screen. Playback
+              ends by locking the vault.
+            </p>
             {error && <p role="alert">{error}</p>}
           </div>
         </div>
