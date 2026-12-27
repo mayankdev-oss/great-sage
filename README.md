@@ -6,7 +6,7 @@ A local Windows 11 x64 photo vault for one household. Go owns the session, encry
 
 ## Install offline on Windows 11 x64
 
-Use the single **FamilyVault-0.1.0-windows-x64-offline.exe** setup file. The optional companion `.sha256` file records its checksum. Check the SHA-256 against a trusted copy before running. The setup and application are unsigned prototypes.
+Use the single **FamilyVault-0.1.0-windows-x64-offline.exe** setup file. The optional companion `.sha256` file records its checksum. Check the SHA-256 against a trusted copy before running. The default setup and application are unsigned prototypes. Test builds use a temporary certificate that Windows treats as an unverified publisher.
 
 1. Close Family Vault. If upgrading, keep your originals and backups, uninstall the previous version and check that the program folder is empty and removed. This prototype refuses to overwrite an existing directory or registration.
 2. Run setup from your normal Windows account. It installs under `%LOCALAPPDATA%\Programs\Family Vault`, creates a Start menu shortcut and registers the app in Windows Settings. Setup does not need the model download scripts or development tools on the target PC.
@@ -29,6 +29,14 @@ $env:Path = (Split-Path $env:CC) + ';' + $env:Path
 The build writes the installer, checksum and release JSON to `bin/`. The cache and staging folders are under `build/offline/`. Binaries stay out of Git. A checksum mismatch stops the build. Refresh pins only after reviewing the source, signatures, licenses and affected tests. Setup verifies the manifest and payload, then loads the native dependencies without opening a vault.
 
 The installer test needs WebView2 already installed. It uses a fresh, isolated `/S /D=...` destination where setup skips shortcuts and registration. It verifies the installed files, collision handling, native app integration, detection of a corrupted model and removal with an unrelated file present. Set `FV_OPENCV_TEST=1` with the optional Python dependencies below for the full face-search fixture. Before distribution, test the normal wizard and Start menu entry, a clean disconnected PC without WebView2, uninstall and reinstall, and complete signing and licensing review.
+
+### Signing and offline testing
+
+Run `./scripts/package.ps1 -TestSigning` to sign the application and installer using one temporary development key. The key lives only in the build process. Run `./scripts/test-installer.ps1 -Variant test-signed` to check the installed files and the two signer thumbprints. Test builds use the `-test-signed` suffix. The NSIS uninstaller is unsigned.
+
+For publisher signing, use `./scripts/package.ps1 -Thumbprint <certificate-thumbprint> -TimestampServer <timestamp-url>` with a code-signing certificate in the current user's Personal store. The build requires a trusted signature and timestamp for both files. Run `./scripts/test-installer.ps1 -Variant signed` on this variant. Keep credentials outside the repository.
+
+For first-time WebView2 testing, use a fresh, disconnected Windows 11 x64 VM snapshot with no WebView2. Copy one setup EXE, its matching JSON and SHA256 files, and `scripts/test-clean-windows.ps1` to a writable guest directory. From that directory, run `./test-clean-windows.ps1 -Install` in non-elevated 64-bit Windows PowerShell. The script checks the environment, runs the default installer, verifies runtime availability, models, shortcut and registration, uninstalls the application and writes `offline-result.json` on success. Revert the snapshot before repeating. Omit `-Install` for preflight alone.
 
 ## Build and run the development version
 

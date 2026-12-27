@@ -27,6 +27,11 @@ try {
     go build -trimpath -tags $tags -ldflags '-s -w -H windowsgui' -o $app .
     if ($LASTEXITCODE) { throw 'Offline build failed' }
 
+    $buildInfo = go version -m $app
+    $revision = git rev-parse HEAD
+    if ($LASTEXITCODE -or !($buildInfo -match "vcs.revision=$revision") -or !($buildInfo -match 'vcs.modified=false')) {
+        throw 'The staged executable must identify the clean checkout being packaged.'
+    }
     $signer = $null
     if ($Certificate) {
         . ./scripts/sign.ps1
@@ -84,8 +89,6 @@ try {
     $files = @(foreach ($file in Get-ChildItem -LiteralPath $Stage -File | Sort-Object Name) {
         [ordered]@{ name = $file.Name; bytes = $file.Length; sha256 = (Get-FileHash -LiteralPath $file.FullName).Hash }
     })
-    $revision = git rev-parse HEAD
-    if ($LASTEXITCODE) { throw 'Cannot identify release commit' }
     [ordered]@{
         product = 'Family Vault'; version = $config.version; target = 'windows-amd64'
         signer = $signer; testSigning = [bool]$TestSigning
