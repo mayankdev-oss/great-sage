@@ -30,6 +30,23 @@ func desktopAvailable() bool {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--check-webview" {
+		if !webViewReady() {
+			os.Exit(12)
+		}
+		return
+	}
+	if len(os.Args) >= 2 && os.Args[1] == "--verify-package" {
+		if len(os.Args) != 3 {
+			os.Exit(11)
+		}
+		os.Exit(verifyPackage(os.Args[2]))
+	}
+	if !webViewReady() {
+		msg, _ := windows.UTF16PtrFromString("WebView2 is unavailable. Run Family Vault offline setup to repair it.")
+		windows.MessageBox(0, msg, nil, windows.MB_ICONERROR)
+		return
+	}
 	if vault.Initialize() != nil {
 		msg, _ := windows.UTF16PtrFromString("Storage libraries missing or invalid. Reinstall the pinned dependencies.")
 		windows.MessageBox(0, msg, nil, windows.MB_ICONERROR)
