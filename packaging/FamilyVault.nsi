@@ -23,7 +23,7 @@ VIAddVersionKey "LegalCopyright" "mayankdev-oss"
 !define REGKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\GreatSage.FamilyVault"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Install Family Vault"
-!define MUI_WELCOMEPAGE_TEXT "Set up Family Vault ${VERSION} for this Windows account. Setup includes offline face search and installs Microsoft Edge WebView2 Runtime if needed.$\r$\n$\r$\nFace indexing stays off in new vaults until you enable it.$\r$\n$\r$\nThis is an unsigned prototype. Use disposable copies and keep independent originals."
+!define MUI_WELCOMEPAGE_TEXT "Set up Family Vault ${VERSION} for this Windows account. Setup includes offline face search and installs Microsoft Edge WebView2 Runtime if needed.$\r$\n$\r$\nFace indexing stays off in new vaults until you enable it.$\r$\n$\r$\nThis is a prototype. Use disposable copies and keep independent originals."
 !define MUI_WELCOMEPAGE_BUTTON "Install"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES

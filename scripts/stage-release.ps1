@@ -1,6 +1,11 @@
 # Stage an explicit list in a fresh directory. Never package bin/ recursively.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Stage)
+param(
+    [Parameter(Mandatory)][string]$Stage,
+    [Security.Cryptography.X509Certificates.X509Certificate2]$Certificate,
+    [switch]$TestSigning,
+    [string]$TimestampServer
+)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Push-Location (Join-Path $PSScriptRoot '..')
@@ -21,6 +26,13 @@ try {
     $app = Join-Path $Stage 'FamilyVault.exe'
     go build -trimpath -tags $tags -ldflags '-s -w -H windowsgui' -o $app .
     if ($LASTEXITCODE) { throw 'Offline build failed' }
+
+    $signer = $null
+    if ($Certificate) {
+        . ./scripts/sign.ps1
+        Set-VaultSignature -Path $app -Certificate $Certificate -TestSigning:$TestSigning -TimestampServer $TimestampServer
+        $signer = $Certificate.Thumbprint
+    }
 
     function Copy-PinnedFile($File, $From) {
         if ($File.name -notmatch '^[A-Za-z0-9_-]+[.][A-Za-z0-9]+$') { throw 'Invalid asset name' }
@@ -76,6 +88,7 @@ try {
     if ($LASTEXITCODE) { throw 'Cannot identify release commit' }
     [ordered]@{
         product = 'Family Vault'; version = $config.version; target = 'windows-amd64'
+        signer = $signer; testSigning = [bool]$TestSigning
         revision = $revision; modelPipeline = $models.pipeline; crt = $crt.version
         webView2InstallerSHA256 = ($config.downloads | Where-Object name -EQ 'WebView2.exe').sha256
         files = $files

@@ -2,7 +2,7 @@
 # This test always uses an isolated /D= folder with no Start menu or registry
 # changes. Require an existing WebView2 runtime to avoid installing shared software.
 [CmdletBinding()]
-param()
+param([ValidateSet('unsigned','signed','test-signed')][string]$Variant = 'unsigned')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Push-Location (Join-Path $PSScriptRoot '..')
@@ -10,6 +10,7 @@ $oldTest = $env:FV_FACE_TEST
 try {
     $config = Get-Content -Raw packaging/windows.json | ConvertFrom-Json
     $base = "FamilyVault-$($config.version)-windows-x64-offline"
+    if ($Variant -ne 'unsigned') { $base += "-$Variant" }
     $setup = (Resolve-Path "bin/$base.exe").Path
     $expected = ((Get-Content -Raw "bin/$base.sha256") -split ' ')[0]
     if ((Get-FileHash $setup).Hash -ne $expected) { throw 'Setup hash mismatch' }
@@ -30,6 +31,15 @@ try {
     Assert-ExitCode $setup "/S /D=$dest" 0
     Assert-ExitCode $app "--verify-package $pin" 0
     $manifest = Get-Content -Raw "bin/$base.json" | ConvertFrom-Json
+    if ($Variant -ne 'unsigned') {
+        foreach ($file in $setup, $app) {
+            $signature = Get-AuthenticodeSignature -LiteralPath $file
+            if ($signature.SignerCertificate.Thumbprint -ne $manifest.signer) { throw 'Unexpected signer' }
+            if ($Variant -eq 'signed' -and ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate)) {
+                throw 'Release signature verification failed'
+            }
+        }
+    }
     $expectedNames = @($manifest.files.name) + 'release.json','Uninstall.exe'
     $installed = Get-ChildItem -LiteralPath $dest -Force -Name
     if (Compare-Object $expectedNames $installed) { throw 'Unexpected install inventory' }
