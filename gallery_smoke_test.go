@@ -195,6 +195,7 @@ const bridgeCheck = `
   }
   stage="fullscreen API";
   if(typeof window.runtime.WindowFullscreen!=="function"||typeof window.runtime.WindowUnfullscreen!=="function")throw Error();
+  if(typeof (await window.runtime.WindowIsFullscreen())!=="boolean")throw Error();
   stage="private review";
   const session=view.Session;
   const edit=(action,photo="")=>api.Review(session,action,photo);
