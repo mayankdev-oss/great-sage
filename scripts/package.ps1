@@ -5,6 +5,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    $dirty = git status --porcelain --untracked-files=normal
+    if ($LASTEXITCODE -or $dirty) { throw 'Build the release from a clean commit so the embedded revision identifies the sources.' }
     & ./scripts/installer-assets.ps1
     & ./scripts/build.ps1
     $config = Get-Content -Raw packaging/windows.json | ConvertFrom-Json

@@ -14,7 +14,7 @@ try {
         if ((Test-Path $target) -and (Get-FileHash $target).Hash -eq $asset.sha256) { continue }
         $temp = [IO.Path]::GetTempFileName()
         try {
-            if ($asset.archive) {
+            if ($asset.PSObject.Properties.Name -contains 'archive') {
                 if (!$zip) {
                     Invoke-WebRequest -UseBasicParsing "https://github.com/microsoft/onnxruntime/releases/download/v$version/$bundle.zip" -OutFile $archive
                     if ((Get-FileHash $archive).Hash -ne $manifest.runtimeArchive) { throw 'Unexpected runtime archive' }
