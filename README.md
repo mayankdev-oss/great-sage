@@ -4,7 +4,33 @@ A local Windows 11 x64 photo vault for one household. Go owns the session, encry
 
 **Stage A prototype. Use disposable photos and keep independent originals.** The format may change without migration. Source removal is disabled. This build has no security audit or signed installer.
 
-## Build and run
+## Install offline on Windows 11 x64
+
+Use the single **FamilyVault-0.1.0-windows-x64-offline.exe** setup file. The optional companion `.sha256` file records its checksum. Check the SHA-256 against a trusted copy before running. The setup and application are unsigned prototypes.
+
+1. Close Family Vault. If upgrading, keep your originals and backups, uninstall the previous version and check that the program folder is empty and removed. This prototype refuses to overwrite an existing directory or registration.
+2. Run setup from your normal Windows account. It installs under `%LOCALAPPDATA%\Programs\Family Vault`, creates a Start menu shortcut and registers the app in Windows Settings. Setup does not need the model download scripts or development tools on the target PC.
+3. Open **Family Vault** from Start. Keep vaults and backups in separate folders outside the program directory. Face indexing remains opt-in. A failed setup check stops installation. If a dependency later goes missing, reinstall using the complete offline setup.
+4. Remove the program through **Settings > Apps > Installed apps**. The uninstaller removes named program files and leaves unrelated files, vaults, backups and shared WebView2 intact.
+
+The x64 package includes the Go application with its embedded UI, SQLCipher, libsodium, four application-local Visual C++ libraries, ONNX Runtime CPU, YuNet, SFace, licenses, third-party notices and a release inventory. It carries the [Microsoft WebView2 Evergreen Standalone Installer](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution#offline-deployment) and runs it only if the loader cannot find WebView2. Windows and the shared Evergreen runtime may update independently.
+
+## Build the installer
+
+Use PowerShell 7.2 or later on Windows x64 with the [pinned build tools](packaging/windows.json), CGO enabled and a compatible Visual Studio installation with rights to use its [redistributable files](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files/). The build finds the [x64 CRT directory](internal/wincrt/files.json) under Visual Studio or accepts its absolute path via `FV_CRT_DIR`. On the build machine only, the first run needs network access to fetch packages, NSIS, Microsoft WebView2, models and licenses. Use a clean checkout to identify the source revision.
+
+```powershell
+$env:CC = 'C:\msys64\ucrt64\bin\gcc.exe'
+$env:Path = (Split-Path $env:CC) + ';' + $env:Path
+./scripts/package.ps1
+./scripts/test-installer.ps1
+```
+
+The build writes the installer, checksum and release JSON to `bin/`. The cache and staging folders are under `build/offline/`. Binaries stay out of Git. A checksum mismatch stops the build. Refresh pins only after reviewing the source, signatures, licenses and affected tests. Setup verifies the manifest and payload, then loads the native dependencies without opening a vault.
+
+The installer test needs WebView2 already installed. It uses a fresh, isolated `/S /D=...` destination where setup skips shortcuts and registration. It verifies the installed files, collision handling, native app integration, detection of a corrupted model and removal with an unrelated file present. Set `FV_OPENCV_TEST=1` with the optional Python dependencies below for the full face-search fixture. Before distribution, test the normal wizard and Start menu entry, a clean disconnected PC without WebView2, uninstall and reinstall, and complete signing and licensing review.
+
+## Build and run the development version
 
 Use Windows x64, PowerShell, Go 1.26.3 with CGO, Node 24 and npm, WebView2, the Microsoft VC++ x64 runtime and a compatible C compiler. MSYS2 UCRT64 GCC 16.1 worked for the race tests.
 
@@ -122,4 +148,4 @@ To exercise physical disk checks, set `FV_BATCH_BACKUP_ROOT` to an existing dedi
 - Rehearse a real drive disconnect, disk-full recovery, crash boundaries, Windows session changes and a restore on a fresh PC. Verify WebView and OS privacy behavior before using personal data.
 - Add import preview, job progress and an explicit long-job lock mode. Profile browsing performance with a large real-world vault.
 - Calibrate face search on consented, held-out household examples and profile larger indexes. Rehearse fullscreen playback on physical secondary displays, including unplugging a mirrored display during a slide.
-- Review native dependencies, licenses, privacy and installer packaging before distribution.
+- Review native dependencies, licenses and privacy. Sign the app and installer and rehearse setup on a clean offline Windows 11 x64 machine.
