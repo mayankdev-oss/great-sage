@@ -6,6 +6,10 @@
 
 Import photos into an encrypted library, find a familiar face, and choose exactly which photos appear on the family screen.
 
+[![Download the Family Vault offline installer for Windows 11 x64](docs/download-windows.svg)](https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.exe)
+
+<sub><a href="https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.0">v0.1.0 preview</a> &middot; 345 MB &middot; <a href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.sha256">SHA-256</a> &middot; <a href="https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.json">Release manifest</a></sub>
+
 [Get started](#get-started) · [Screenshots](#screenshots) · [User guide](docs/guide.md) · [Build and test](docs/development.md)
 
 </div>
@@ -16,6 +20,12 @@ Import photos into an encrypted library, find a familiar face, and choose exactl
 > **Family Vault is a prototype.** Use disposable copies and keep independent originals. The storage format may change, and the app has yet to undergo an independent security audit.
 
 ## Get started
+
+### Install on Windows 11 x64
+
+[Download the offline installer](https://github.com/mayankdev-oss/great-sage/releases/download/v0.1.0/FamilyVault-0.1.0-windows-x64-offline-test-signed.exe), run the EXE and open **Family Vault** from Start. You can copy the single installer to a disconnected PC. It includes the face models, native libraries and WebView2 installer.
+
+This preview uses a development certificate. Windows may show an unverified publisher warning. [Check the download](https://github.com/mayankdev-oss/great-sage/releases/tag/v0.1.0) &middot; [Installation guide](docs/guide.md#install-offline-on-windows-11-x64)
 
 ### Run from source
 
@@ -31,7 +41,7 @@ cd great-sage
 
 The face assets are optional. Skip `face-assets.ps1` for a smaller build with browsing, backup and playback.
 
-**Installing on another PC?** Build the single-file offline installer on a connected Windows PC, then copy the setup EXE across. It includes the face models, native libraries and WebView2 installer. Windows treats the development signing certificate as unverified. [Build the installer](docs/development.md#build-the-installer) · [Install offline](docs/guide.md#install-offline-on-windows-11-x64)
+[Build your own offline installer](docs/development.md#build-the-installer)
 
 ### Create your first vault
 
