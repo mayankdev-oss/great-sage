@@ -1,0 +1,39 @@
+{
+  "version": "0.1.0",
+  "nsis": "3.13",
+  "go": "go1.26.3",
+  "node": "v24.16.0",
+  "npm": "11.13.0",
+  "gcc": "16.1.0",
+  "storage": [
+    {"name": "libsodium.dll", "sha256": "96d67b19ce1d28857feff5b58f59b817ffdca723d95d7338b39b765510e06de6"},
+    {"name": "e_sqlcipher.dll", "sha256": "895c0f5203352446f159d7780021b69b280dec6347c434c7a643ad6b7d0d883b"}
+  ],
+  "downloads": [
+    {
+      "name": "WebView2.exe",
+      "url": "https://msedge.sf.dl.delivery.mp.microsoft.com/filestreamingservice/files/dce095bb-66f3-4fd6-b0f0-fe4592ee7bc4/MicrosoftEdgeWebView2RuntimeInstallerX64.exe",
+      "sha256": "3676000D661EF2532B384D985C4E508862F3F7C0426A9E7C66895C28D9F0C8AC"
+    },
+    {
+      "name": "nsis.zip",
+      "url": "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip",
+      "sha256": "BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8"
+    },
+    {
+      "name": "libsodium.zip",
+      "url": "https://api.nuget.org/v3-flatcontainer/libsodium/1.0.23/libsodium.1.0.23.nupkg",
+      "sha256": "A0D6370AA78C7FC5B6C9E791CF74AAA9CDEF2788E3CA0A9B4C1DB43785EC1ECE"
+    },
+    {
+      "name": "SQLCipher-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/sqlcipher/sqlcipher/v4.5.2/LICENSE",
+      "sha256": "3EEE3C7964A9BECC94D747BD36703D31FC86EB994680B06A61BFD4F2661EAAC8"
+    },
+    {
+      "name": "LibTomCrypt-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/libtom/libtomcrypt/v1.18.2/LICENSE",
+      "sha256": "8F196CB13AFD271F5E267FD29543FC454596382AD580E7592709492843996AC8"
+    }
+  ]
+}

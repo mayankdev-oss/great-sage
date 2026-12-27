@@ -14,3 +14,4 @@ frontend/wailsjs/
 .vscode/
 .idea/
 Thumbs.db
+/build/offline/
