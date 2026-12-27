@@ -1,3 +1,4 @@
+import { AddSlide, type ReviewState } from "./Review";
 import { boxStyle } from "./People";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -20,6 +21,7 @@ import {
 import "./viewer.css";
 
 type Props = {
+  review: ReviewState;
   session: string;
   initial: PhotoPage;
   index: number;
@@ -31,7 +33,15 @@ type Props = {
 type Point = { x: number; y: number };
 const center = { x: 0, y: 0 };
 
-function Frame({ photo, session }: { photo: Photo; session: string }) {
+function Frame({
+  photo,
+  session,
+  review,
+}: {
+  photo: Photo;
+  session: string;
+  review: ReviewState;
+}) {
   const [showMatch, setShowMatch] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<Point | null>(null);
@@ -167,17 +177,18 @@ function Frame({ photo, session }: { photo: Photo; session: string }) {
             Fit
           </button>
         </div>
-        {photo.Match ? (
-          <button
-            className="match-toggle"
-            aria-pressed={showMatch}
-            onClick={() => setShowMatch(!showMatch)}
-          >
-            {showMatch ? "Hide match" : "Show match"}
-          </button>
-        ) : (
-          <span className="viewer-hint">← → &nbsp; Navigate</span>
-        )}
+        <div className="review-tools">
+          <AddSlide id={photo.ID} review={review} ready={ready} />
+          {photo.Match && (
+            <button
+              className="match-toggle"
+              aria-pressed={showMatch}
+              onClick={() => setShowMatch(!showMatch)}
+            >
+              {showMatch ? "Hide match" : "Show match"}
+            </button>
+          )}
+        </div>
       </div>
     </>
   );
@@ -186,6 +197,7 @@ function Frame({ photo, session }: { photo: Photo; session: string }) {
 // The viewer owns its own cursors. Crossing a page boundary leaves the
 // underlying grid, selection focus and scroll position untouched.
 export function Viewer({
+  review,
   session,
   initial,
   index,
@@ -303,7 +315,7 @@ export function Viewer({
           Lock vault
         </button>
       </div>
-      <Frame key={photo.ID} session={session} photo={photo} />
+      <Frame review={review} key={photo.ID} session={session} photo={photo} />
       <button
         className="viewer-step prev"
         aria-label="Previous photo"

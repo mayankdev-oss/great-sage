@@ -1,3 +1,4 @@
+import { Review, useReview } from "./Review";
 import { People } from "./People";
 import { Viewer } from "./Viewer";
 import { useEffect, useRef, useState } from "react";
@@ -6,6 +7,8 @@ import {
   ArrowRight,
   CalendarDays,
   FolderCog,
+  GalleryHorizontalEnd,
+  Check,
   Images,
   Import,
   LockKeyhole,
@@ -100,6 +103,8 @@ export function Gallery({
   importFolder,
   summary,
 }: Props) {
+  const review = useReview(session);
+  const [reviewing, setReviewing] = useState(false);
   const [people, setPeople] = useState(false);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<{ id: string }>();
@@ -200,6 +205,10 @@ export function Gallery({
         <span className="folder-label" title={folder}>
           {folder}
         </span>
+        <button className="family-link" onClick={() => setReviewing(true)}>
+          <GalleryHorizontalEnd />
+          Slideshow<span>{review.items.length}</span>
+        </button>
         <button onClick={manage}>
           <FolderCog />
           Vault tools
@@ -354,6 +363,14 @@ export function Gallery({
                           }
                         >
                           <PhotoImage session={session} photo={photo} />
+                          {review.items.some((p) => p.ID === photo.ID) && (
+                            <span
+                              className="selected-slide"
+                              title="In slideshow"
+                            >
+                              <Check />
+                            </span>
+                          )}
                           <span className="tile-name" title={photo.Name}>
                             {photo.Name}
                           </span>
@@ -402,8 +419,17 @@ export function Gallery({
           </>
         )}
       </div>
+      {reviewing && (
+        <Review
+          session={session}
+          review={review}
+          close={() => setReviewing(false)}
+          lock={lock}
+        />
+      )}
       {selected !== undefined && page.Items[selected] && (
         <Viewer
+          review={review}
           session={session}
           initial={page}
           cursors={history}

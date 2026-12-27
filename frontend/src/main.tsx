@@ -1,3 +1,4 @@
+import type { ReviewBridge } from "./Review";
 import { Gallery } from "./Gallery";
 import { queue, type PhotoBridge } from "./photos";
 import { Archive, type ArchiveKind, type Snapshot } from "./Archive";
@@ -31,7 +32,7 @@ type Report = {
   Skipped: number;
   Failed: number;
 };
-interface Bridge extends PhotoBridge {
+interface Bridge extends PhotoBridge, ReviewBridge {
   Choose(): Promise<string>;
   Backup(code: string): Promise<Snapshot>;
   Restore(code: string): Promise<Snapshot>;
