@@ -91,8 +91,17 @@ func TestNativeGalleryBridge(t *testing.T) {
 	err = wails.Run(&options.App{
 		Title: "Family Vault test", Width: 1000, Height: 700, StartHidden: true,
 		AssetServer: &assetserver.Options{Assets: assets}, Bind: []interface{}{app, probe},
-		Windows:   &win.Options{WebviewUserDataPath: t.TempDir()},
-		OnStartup: app.startup,
+		Windows: &win.Options{WebviewUserDataPath: t.TempDir()},
+		OnStartup: func(ctx context.Context) {
+			app.startup(ctx)
+			// Keep the test window hidden. Use real display topology but simulate
+			// fullscreen geometry to avoid taking over the owner's screen.
+			app.screen = func(ctx context.Context) (screenState, error) {
+				s, err := playbackScreen(ctx)
+				s.fullscreen = true
+				return s, err
+			}
+		},
 		OnDomReady: func(ctx context.Context) {
 			go func() {
 				select {
@@ -186,8 +195,46 @@ const bridgeCheck = `
   }
   stage="fullscreen API";
   if(typeof window.runtime.WindowFullscreen!=="function"||typeof window.runtime.WindowUnfullscreen!=="function")throw Error();
-  stage="lock";
-  await api.Lock();
+  stage="private review";
+  const session=view.Session;
+  const edit=(action,photo="")=>api.Review(session,action,photo);
+  if((await edit("list")).length!==0)throw Error();
+  await mustReject(()=>api.PrepareShow(session));
+  if((await edit("add",id)).length!==1)throw Error();
+  await mustReject(()=>edit("add",id));
+  if(page.Total>1){
+    const other=page.Items.find(p=>p.ID!==id);
+    await api.ReadPhoto(session,other.ID,false);
+    await mustReject(()=>edit("add",other.ID));
+    await api.ReadPhoto(session,other.ID,true);
+    const pair=await edit("add",other.ID);
+    if(pair.length!==2)throw Error();
+    await edit("earlier",pair[1].ID);
+  }
+  stage="screen confirmation";
+  const stale=await api.PrepareShow(session);
+  await edit("sort");
+  await mustReject(()=>api.StartShow(session,stale.Ticket,5));
+  const target=await api.PrepareShow(session);
+  if(!target.Label)throw Error();
+  stage="play approved sequence";
+  const first=await api.StartShow(session,target.Ticket,5);
+  if(first.Number!==1||first.Total!==Math.min(2,page.Total)||!first.Image.Data||first.Seconds!==5||JSON.stringify(first).includes("trial.png"))throw Error();
+  stage="reject private reads during show";
+  await mustReject(()=>api.ReadPhoto(session,id,true));
+  await mustReject(()=>api.ListPhotos(session,{IncludeUndated:true},""));
+  await mustReject(()=>edit("list"));
+  await mustReject(()=>api.FaceIndex(session,"status"));
+  stage="pause and step";
+  await api.PauseShow(session,true);
+  if(first.Total===2){
+    if((await api.Step(session,1)).Number!==2)throw Error();
+    if((await api.Step(session,-1)).Number!==1)throw Error();
+    await api.Step(session,1);
+  }
+  await api.PauseShow(session,false);
+  stage="lock on completion";
+  await mustReject(()=>api.Step(session,1));
   await mustReject(()=>api.ReadPhoto(view.Session,id,false));
   await mustReject(()=>api.FaceIndex(view.Session,"status"));
   stage="ok";
